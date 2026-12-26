@@ -1,14 +1,26 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useState } from "react";
-import { Button, FlatList, KeyboardAvoidingView, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  Button,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+// How long "Really?" waits for the second press before going back to "Skip".
+const SKIP_CONFIRM_MS = 3000;
 
 export default function Chat() {
   const { university } = useLocalSearchParams<{ university?: string }>();
   const headerHeight = useHeaderHeight();
   const [messages, setMessages] = useState<string[]>([]);
   const [text, setText] = useState("");
+  const [confirmingSkip, setConfirmingSkip] = useState(false);
 
   function send() {
     const message = text.trim();
@@ -16,6 +28,33 @@ export default function Chat() {
     setMessages([...messages, message]);
     setText("");
   }
+
+  function skip() {
+    // TODO: leave this chat and find a new one.
+  }
+
+  function pressSkip() {
+    if (confirmingSkip) skip();
+    setConfirmingSkip(!confirmingSkip);
+  }
+
+  useEffect(() => {
+    if (!confirmingSkip) return;
+    const timer = setTimeout(() => setConfirmingSkip(false), SKIP_CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingSkip]);
+
+  // On the web, Escape does the same as pressing the Skip button.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    function onKeyDown(event: KeyboardEvent) {
+      // Holding the key down must not count as the second press.
+      if (event.key === "Escape" && !event.repeat) pressSkip();
+    }
+    // "true" catches the key before the message box can stop it.
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  });
 
   return (
     <KeyboardAvoidingView
@@ -31,7 +70,11 @@ export default function Chat() {
           renderItem={({ item }) => <Text style={{ padding: 8 }}>Me: {item}</Text>}
           style={{ flex: 1 }}
         />
-        <View style={{ flexDirection: "row", padding: 8 }}>
+        <View style={{ flexDirection: "row", paddingHorizontal: 8, paddingTop: 8 }}>
+          {/* 52 is the width of the Send button. */}
+          <View style={{ minWidth: 52 }}>
+            <Button title={confirmingSkip ? "Really?" : "Skip"} color="gray" onPress={pressSkip} />
+          </View>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -43,6 +86,9 @@ export default function Chat() {
           />
           <Button title="Send" onPress={send} />
         </View>
+        <Text style={{ paddingHorizontal: 8, paddingVertical: 4, fontSize: 12, color: "dimgray" }}>
+          Escape
+        </Text>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
