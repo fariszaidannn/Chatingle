@@ -6,6 +6,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   Text,
   TextInput,
   View,
@@ -70,11 +71,27 @@ export default function Chat() {
           renderItem={({ item }) => <Text style={{ padding: 8 }}>Me: {item}</Text>}
           style={{ flex: 1 }}
         />
-        <View style={{ flexDirection: "row", paddingHorizontal: 8, paddingTop: 8 }}>
-          {/* 52 is the width of the Send button. */}
-          <View style={{ minWidth: 52 }}>
-            <Button title={confirmingSkip ? "Really?" : "Skip"} color="gray" onPress={pressSkip} />
-          </View>
+        <View style={{ flexDirection: "row", padding: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={pressSkip}
+            style={({ pressed }) => ({
+              minWidth: 52, // same as the Send button
+              paddingHorizontal: 8,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 2,
+              backgroundColor: "#5f5f5f",
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Text style={{ fontSize: 14, lineHeight: 17, fontWeight: "500", color: "white" }}>
+              {confirmingSkip ? "REALLY?" : "SKIP"}
+            </Text>
+            <Text style={{ fontSize: 11, lineHeight: 13, fontWeight: "700", color: "#ffe08a" }}>
+              ESC
+            </Text>
+          </Pressable>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -86,9 +103,6 @@ export default function Chat() {
           />
           <Button title="Send" onPress={send} />
         </View>
-        <Text style={{ paddingHorizontal: 8, paddingVertical: 4, fontSize: 12, color: "dimgray" }}>
-          Escape
-        </Text>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
