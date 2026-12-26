@@ -5,7 +5,7 @@ export default function RootLayout() {
     <Stack screenOptions={{ contentStyle: { backgroundColor: "white" } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="universities" options={{ title: "Universities" }} />
-      <Stack.Screen name="chat" options={{ title: "Bursa Uludag" }} />
+      <Stack.Screen name="chat" options={{ title: "Chat" }} />
     </Stack>
   );
 }

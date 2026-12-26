@@ -1,9 +1,11 @@
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Button, FlatList, KeyboardAvoidingView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Chat() {
+  const { university } = useLocalSearchParams<{ university?: string }>();
   const headerHeight = useHeaderHeight();
   const [messages, setMessages] = useState<string[]>([]);
   const [text, setText] = useState("");
@@ -21,6 +23,7 @@ export default function Chat() {
       keyboardVerticalOffset={headerHeight}
       style={{ flex: 1 }}
     >
+      {university ? <Stack.Screen options={{ title: university }} /> : null}
       <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
         <FlatList
           data={messages}
