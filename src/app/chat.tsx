@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ChatTitle } from "@/components/chat-title";
 
 // How long "Really?" waits for the second press before going back to "Skip".
 const SKIP_CONFIRM_MS = 3000;
@@ -63,7 +64,15 @@ export default function Chat() {
       keyboardVerticalOffset={headerHeight}
       style={{ flex: 1 }}
     >
-      {university ? <Stack.Screen options={{ title: university }} /> : null}
+      {university ? (
+        <Stack.Screen
+          options={{
+            title: university,
+            headerTitle: () => <ChatTitle university={university} />,
+            headerBackButtonDisplayMode: "minimal",
+          }}
+        />
+      ) : null}
       <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
         <FlatList
           data={messages}

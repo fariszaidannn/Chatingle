@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { UniversityLogo } from "@/components/university-logo";
 import universities from "@/data/universities.json";
 
 // Splits text into words without Turkish letters, so "istanbul" finds "İstanbul".
@@ -49,10 +50,19 @@ export default function Universities() {
             onPress={() =>
               router.navigate({ pathname: "/chat", params: { university: item.name } })
             }
-            style={{ paddingHorizontal: 16, paddingVertical: 12 }}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+            }}
           >
-            <Text style={{ fontSize: 16, color: "black" }}>{item.name}</Text>
-            <Text style={{ color: "dimgray" }}>{item.city}</Text>
+            <UniversityLogo university={item.name} size={44} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, color: "black" }}>{item.name}</Text>
+              <Text style={{ color: "dimgray" }}>{item.city}</Text>
+            </View>
           </Pressable>
         )}
         ListEmptyComponent={
