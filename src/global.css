@@ -1,0 +1,34 @@
+/* Web only: the parts the browser draws by itself. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #202124;
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 3px;
+}
+
+/* Text boxes fill their whole cell, so the caret shows the focus. */
+input {
+  caret-color: #202124;
+}
+
+input:focus-visible {
+  outline: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #96989b transparent;
+}

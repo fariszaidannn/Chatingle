@@ -1,118 +1,148 @@
-import { Stack, useLocalSearchParams } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
-import { useEffect, useState } from "react";
-import {
-  Button,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ChatTitle } from "@/components/chat-title";
-
-// How long "Really?" waits for the second press before going back to "Skip".
-const SKIP_CONFIRM_MS = 3000;
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import { FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
+import { ChatHeader } from "@/components/chat-header";
+import { Column } from "@/components/column";
+import { MessageBar } from "@/components/message-bar";
+import { MessageBubble } from "@/components/message-bubble";
+import { PillButton } from "@/components/pill-button";
+import { ReportDialog } from "@/components/report-dialog";
+import { universityLogos } from "@/data/university-logos";
+import { type Message, useChatRoom } from "@/hooks/use-chat-room";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { colors, fonts } from "@/theme";
 
 export default function Chat() {
   const { university } = useLocalSearchParams<{ university?: string }>();
-  const headerHeight = useHeaderHeight();
-  const [messages, setMessages] = useState<string[]>([]);
-  const [text, setText] = useState("");
-  const [confirmingSkip, setConfirmingSkip] = useState(false);
 
-  function send() {
-    const message = text.trim();
-    if (!message) return;
-    setMessages([...messages, message]);
-    setText("");
+  // The link can be opened without a university, or with a wrong one.
+  if (!university || !(university in universityLogos)) return <Redirect href="/universities" />;
+  return <ChatRoom university={university} />;
+}
+
+function ChatRoom({ university }: { university: string }) {
+  usePageTitle("Sohbet | Chatingle");
+  const router = useRouter();
+  const room = useChatRoom(university);
+  const list = useRef<FlatList<Message>>(null);
+  const [reporting, setReporting] = useState(false);
+
+  const finished = room.status === "ended" || room.status === "reported";
+
+  function stopSearching() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/universities");
   }
 
-  function skip() {
-    // TODO: leave this chat and find a new one.
+  function report() {
+    setReporting(false);
+    room.report();
   }
-
-  function pressSkip() {
-    if (confirmingSkip) skip();
-    setConfirmingSkip(!confirmingSkip);
-  }
-
-  useEffect(() => {
-    if (!confirmingSkip) return;
-    const timer = setTimeout(() => setConfirmingSkip(false), SKIP_CONFIRM_MS);
-    return () => clearTimeout(timer);
-  }, [confirmingSkip]);
-
-  // On the web, Escape does the same as pressing the Skip button.
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    function onKeyDown(event: KeyboardEvent) {
-      // Holding the key down must not count as the second press.
-      if (event.key === "Escape" && !event.repeat) pressSkip();
-    }
-    // "true" catches the key before the message box can stop it.
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  });
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      keyboardVerticalOffset={headerHeight}
-      style={{ flex: 1 }}
-    >
-      {university ? (
-        <Stack.Screen
-          options={{
-            title: university,
-            headerTitle: () => <ChatTitle university={university} />,
-            headerBackButtonDisplayMode: "minimal",
-          }}
+    <Column>
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        <ChatHeader
+          partner={room.partner}
+          status={finished ? "ayrıldı" : room.typing ? "yazıyor…" : "çevrimiçi"}
+          canReport={room.status === "open" || room.status === "ended"}
+          onReport={() => setReporting(true)}
         />
-      ) : null}
-      <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
-        <FlatList
-          data={messages}
-          keyExtractor={(_, index) => String(index)}
-          renderItem={({ item }) => <Text style={{ padding: 8 }}>Me: {item}</Text>}
-          style={{ flex: 1 }}
-        />
-        <View style={{ flexDirection: "row", padding: 8 }}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={pressSkip}
-            style={({ pressed }) => ({
-              minWidth: 52, // same as the Send button
-              paddingHorizontal: 8,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 2,
-              backgroundColor: "#5f5f5f",
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Text style={{ fontSize: 14, lineHeight: 17, fontWeight: "500", color: "white" }}>
-              {confirmingSkip ? "REALLY?" : "SKIP"}
+
+        {room.status === "searching" ? (
+          <View style={styles.searching}>
+            <Text accessibilityLiveRegion="polite" style={styles.searchingText}>
+              Başka bir üniversiteden{"\n"}biri aranıyor.
             </Text>
-            <Text style={{ fontSize: 11, lineHeight: 13, fontWeight: "700", color: "#ffe08a" }}>
-              ESC
-            </Text>
-          </Pressable>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={send}
-            submitBehavior="submit"
-            placeholder="Message"
-            placeholderTextColor="gray"
-            style={{ flex: 1, borderWidth: 1, padding: 8, color: "black" }}
+            <PillButton compact label="Aramayı durdur" onPress={stopSearching} />
+          </View>
+        ) : (
+          <FlatList
+            ref={list}
+            data={room.messages}
+            keyExtractor={(message) => String(message.id)}
+            renderItem={({ item, index }) => (
+              <MessageBubble
+                text={item.text}
+                mine={item.mine}
+                first={index === 0 || room.messages[index - 1].mine !== item.mine}
+              />
+            )}
+            ListHeaderComponent={
+              <Text style={styles.opening}>
+                <Text style={styles.ownUniversity}>{university}</Text>
+                {"\n"}öğrencisi olarak bağlandın.{"\n"}Bu bir deneme sohbeti, yanıtlar örnek.
+              </Text>
+            }
+            ListFooterComponent={
+              finished ? (
+                <View accessibilityLiveRegion="polite" style={styles.notice}>
+                  <Text style={styles.noticeText}>
+                    {room.status === "reported"
+                      ? "Sohbet odası şikâyet edildi"
+                      : "Sohbet odası sonlandırıldı"}
+                  </Text>
+                </View>
+              ) : undefined
+            }
+            // Keeps the newest message, and the notice under it, in view.
+            onContentSizeChange={(_, height) =>
+              list.current?.scrollToOffset({ offset: height, animated: false })
+            }
+            keyboardShouldPersistTaps="handled"
+            style={styles.fill}
+            contentContainerStyle={styles.messages}
           />
-          <Button title="Send" onPress={send} />
-        </View>
-      </SafeAreaView>
-    </KeyboardAvoidingView>
+        )}
+
+        <MessageBar
+          status={room.status}
+          shortcuts={!reporting}
+          onSend={room.send}
+          onSkip={room.skip}
+        />
+      </KeyboardAvoidingView>
+
+      <ReportDialog visible={reporting} onClose={() => setReporting(false)} onReport={report} />
+    </Column>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  searching: { flex: 1, alignItems: "center", justifyContent: "center", gap: 24, padding: 24 },
+  searchingText: {
+    fontFamily: fonts.regular,
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.slate,
+    textAlign: "center",
+  },
+  messages: {
+    flexGrow: 1,
+    justifyContent: "flex-end",
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: 28,
+  },
+  opening: {
+    alignSelf: "center",
+    maxWidth: 420,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.slate,
+    textAlign: "center",
+  },
+  ownUniversity: { fontFamily: fonts.bold, color: colors.ink },
+  notice: {
+    alignSelf: "center",
+    marginTop: 36,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderColor: colors.rule,
+    borderRadius: 999,
+  },
+  noticeText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 20, color: colors.slate },
+});
