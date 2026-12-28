@@ -8,7 +8,13 @@ import {
   type University,
 } from "@/lib/demo-partner";
 
-export type Message = { id: number; mine: boolean; text: string };
+export type Message = {
+  id: number; // also its place in the messages list
+  mine: boolean;
+  text: string;
+  time: string; // "14:05"
+  replyTo?: number; // id of the message it answers
+};
 
 type Room = {
   // searching → open → ended (someone left) or reported
@@ -16,12 +22,24 @@ type Room = {
   partner: University | null;
   script: string[];
   messages: Message[];
+  seen: number; // how many of the messages the partner has read
 };
 
-const emptyRoom: Room = { status: "searching", partner: null, script: [], messages: [] };
+const emptyRoom: Room = {
+  status: "searching",
+  partner: null,
+  script: [],
+  messages: [],
+  seen: 0,
+};
 
-function withMessage(room: Room, mine: boolean, text: string): Room {
-  const message = { id: room.messages.length, mine, text };
+function clock(): string {
+  const now = new Date();
+  return [now.getHours(), now.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
+function withMessage(room: Room, mine: boolean, text: string, replyTo?: number): Room {
+  const message = { id: room.messages.length, mine, text, time: clock(), replyTo };
   return { ...room, messages: [...room.messages, message] };
 }
 
@@ -64,7 +82,11 @@ export function useChatRoom(ownUniversity: string) {
     if (theirCount > mineCount) return; // waiting for the user
 
     const line = script[theirCount];
-    const start = setTimeout(() => setTyping(true), THINKING_MS);
+    const start = setTimeout(() => {
+      setTyping(true);
+      // Someone who is answering has read everything so far.
+      setRoom((current) => ({ ...current, seen: current.messages.length }));
+    }, THINKING_MS);
     const finish = setTimeout(() => {
       setTyping(false);
       setRoom((current) => withMessage(current, false, line));
@@ -79,7 +101,8 @@ export function useChatRoom(ownUniversity: string) {
   return {
     ...room,
     typing,
-    send: (text: string) => setRoom((current) => withMessage(current, true, text)),
+    send: (text: string, replyTo?: number) =>
+      setRoom((current) => withMessage(current, true, text, replyTo)),
     skip: () => setRoom(emptyRoom),
     report: () => setRoom((current) => ({ ...current, status: "reported" })),
   };

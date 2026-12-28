@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
+import { type ComponentRef, useRef, useState } from "react";
+import { FlatList, KeyboardAvoidingView, StyleSheet, Text, type TextInput, View } from "react-native";
 import { ChatHeader } from "@/components/chat-header";
 import { Column } from "@/components/column";
 import { MessageBar } from "@/components/message-bar";
@@ -25,9 +25,39 @@ function ChatRoom({ university }: { university: string }) {
   const router = useRouter();
   const room = useChatRoom(university);
   const list = useRef<FlatList<Message>>(null);
+  const contentHeight = useRef(0);
+  const atEnd = useRef(true);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [reporting, setReporting] = useState(false);
+  const [replyTo, setReplyTo] = useState<number>(); // id of the message being answered
 
   const finished = room.status === "ended" || room.status === "reported";
+
+  function quoteOf(id: number | undefined) {
+    const message = id === undefined ? undefined : room.messages[id];
+    if (!message) return undefined;
+    return { author: message.mine ? "Sen" : (room.partner?.name ?? ""), text: message.text };
+  }
+
+  function reply(id: number) {
+    setReplyTo(id);
+    input.current?.focus();
+  }
+
+  function send(text: string) {
+    room.send(text, replyTo);
+    setReplyTo(undefined);
+  }
+
+  function skip() {
+    setReplyTo(undefined);
+    room.skip();
+  }
+
+  // The list stops at its last pixel, so its whole height always means the end.
+  function scrollToNewest() {
+    list.current?.scrollToOffset({ offset: contentHeight.current, animated: false });
+  }
 
   function stopSearching() {
     if (router.canGoBack()) router.back();
@@ -64,8 +94,14 @@ function ChatRoom({ university }: { university: string }) {
             renderItem={({ item, index }) => (
               <MessageBubble
                 text={item.text}
+                time={item.time}
                 mine={item.mine}
-                first={index === 0 || room.messages[index - 1].mine !== item.mine}
+                read={item.id < room.seen}
+                first={room.messages[index - 1]?.mine !== item.mine}
+                last={room.messages[index + 1]?.mine !== item.mine}
+                quote={quoteOf(item.replyTo)}
+                canReply={room.status === "open"}
+                onReply={() => reply(item.id)}
               />
             )}
             ListHeaderComponent={
@@ -86,9 +122,18 @@ function ChatRoom({ university }: { university: string }) {
               ) : undefined
             }
             // Keeps the newest message, and the notice under it, in view.
-            onContentSizeChange={(_, height) =>
-              list.current?.scrollToOffset({ offset: height, animated: false })
-            }
+            onContentSizeChange={(_, height) => {
+              contentHeight.current = height;
+              scrollToNewest();
+            }}
+            // The keyboard and the quoted message make the list shorter. Someone who was reading
+            // the newest message stays there; someone who scrolled up is not moved.
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              atEnd.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 24;
+            }}
+            onLayout={() => {
+              if (atEnd.current) scrollToNewest();
+            }}
             keyboardShouldPersistTaps="handled"
             style={styles.fill}
             contentContainerStyle={styles.messages}
@@ -98,8 +143,11 @@ function ChatRoom({ university }: { university: string }) {
         <MessageBar
           status={room.status}
           shortcuts={!reporting}
-          onSend={room.send}
-          onSkip={room.skip}
+          input={input}
+          reply={(room.status === "open" && quoteOf(replyTo)) || null}
+          onCancelReply={() => setReplyTo(undefined)}
+          onSend={send}
+          onSkip={skip}
         />
       </KeyboardAvoidingView>
 

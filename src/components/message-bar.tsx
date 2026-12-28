@@ -1,7 +1,8 @@
-import { type ComponentRef, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ComponentRef, type RefObject, useEffect, useEffectEvent, useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { CellButton } from "@/components/cell-button";
-import { SendIcon } from "@/components/icons";
+import { CloseIcon, SendIcon } from "@/components/icons";
+import { Quote } from "@/components/quote";
 import { colors, fonts, STROKE } from "@/theme";
 
 // How long "Emin misin?" waits for the second press before going back to "Skip".
@@ -9,15 +10,18 @@ const SKIP_CONFIRM_MS = 3000;
 
 type Props = {
   status: "searching" | "open" | "ended" | "reported";
+  input: RefObject<ComponentRef<typeof TextInput> | null>;
+  reply: { author: string; text: string } | null; // the message being answered
+  onCancelReply: () => void;
   shortcuts: boolean; // off while a dialog is open, because Escape closes the dialog
   onSend: (text: string) => void;
   onSkip: () => void;
 };
 
-export function MessageBar({ status, shortcuts, onSend, onSkip }: Props) {
+export function MessageBar(props: Props) {
+  const { status, input, reply, onCancelReply, shortcuts, onSend, onSkip } = props;
   const { width } = useWindowDimensions();
   const wide = width >= 640;
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [text, setText] = useState("");
   const [confirming, setConfirming] = useState(false);
 
@@ -51,8 +55,8 @@ export function MessageBar({ status, shortcuts, onSend, onSkip }: Props) {
     return () => clearTimeout(timer);
   }, [confirming]);
 
-  // On the web, Escape does the same as pressing the Skip button.
-  const onEscape = useEffectEvent(pressSkip);
+  // On the web, Escape first closes the quoted message, then does the same as the Skip button.
+  const onEscape = useEffectEvent(() => (reply ? onCancelReply() : pressSkip()));
   useEffect(() => {
     if (Platform.OS !== "web" || !shortcuts) return;
     function onKeyDown(event: KeyboardEvent) {
@@ -65,48 +69,61 @@ export function MessageBar({ status, shortcuts, onSend, onSkip }: Props) {
   }, [shortcuts]);
 
   return (
-    <View style={styles.bar}>
-      <CellButton
-        label={asking ? "Skip: emin misin?" : "Skip: sıradaki kişiye geç"}
-        onPress={pressSkip}
-        width={wide ? 108 : 78}
-        disabled={!canSkip}
-        filled={asking}
-      >
-        <Text style={[styles.skip, !canSkip && styles.disabled, asking && styles.asking]}>
-          {asking ? "Emin misin?" : "Skip"}
-        </Text>
-        {Platform.OS === "web" && wide ? (
-          <Text style={[styles.key, !canSkip && styles.disabled, asking && styles.askingKey]}>
-            Esc
+    <>
+      {reply ? (
+        <View accessibilityLiveRegion="polite" style={styles.reply}>
+          <Quote author={reply.author} text={reply.text} style={styles.quote} />
+          <View style={styles.line} />
+          <CellButton label="Yanıtlamayı iptal et" onPress={onCancelReply} width={wide ? 80 : 62}>
+            <CloseIcon />
+          </CellButton>
+        </View>
+      ) : null}
+      <View style={styles.bar}>
+        <CellButton
+          label={asking ? "Skip: emin misin?" : "Skip: sıradaki kişiye geç"}
+          onPress={pressSkip}
+          width={wide ? 108 : 78}
+          disabled={!canSkip}
+          filled={asking}
+        >
+          <Text style={[styles.skip, !canSkip && styles.disabled, asking && styles.asking]}>
+            {asking ? "Emin misin?" : "Skip"}
           </Text>
-        ) : null}
-      </CellButton>
-      <View style={styles.line} />
-      <TextInput
-        ref={input}
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={send}
-        submitBehavior="submit"
-        returnKeyType="send"
-        editable={open}
-        maxLength={500}
-        placeholder={open ? "Mesaj yaz" : ""}
-        placeholderTextColor={colors.slate}
-        accessibilityLabel="Mesaj yaz"
-        autoComplete="off"
-        style={[styles.input, wide && styles.wideInput]}
-      />
-      <View style={styles.line} />
-      <CellButton label="Gönder" onPress={send} width={wide ? 80 : 62} disabled={!canSend}>
-        <SendIcon color={open ? colors.ink : colors.faint} />
-      </CellButton>
-    </View>
+          {Platform.OS === "web" && wide ? (
+            <Text style={[styles.key, !canSkip && styles.disabled, asking && styles.askingKey]}>
+              Esc
+            </Text>
+          ) : null}
+        </CellButton>
+        <View style={styles.line} />
+        <TextInput
+          ref={input}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={send}
+          submitBehavior="submit"
+          returnKeyType="send"
+          editable={open}
+          maxLength={500}
+          placeholder={open ? "Mesaj yaz" : ""}
+          placeholderTextColor={colors.slate}
+          accessibilityLabel="Mesaj yaz"
+          autoComplete="off"
+          style={[styles.input, wide && styles.wideInput]}
+        />
+        <View style={styles.line} />
+        <CellButton label="Gönder" onPress={send} width={wide ? 80 : 62} disabled={!canSend}>
+          <SendIcon color={open ? colors.ink : colors.faint} />
+        </CellButton>
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  reply: { flexDirection: "row", borderTopWidth: STROKE, borderColor: colors.ink },
+  quote: { flex: 1, marginHorizontal: 12, marginVertical: 8 },
   bar: {
     height: 60 + STROKE,
     flexDirection: "row",

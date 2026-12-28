@@ -7,6 +7,7 @@ export const colors = {
   faint: "#b9bbbd", // list dividers and disabled icons
   tint: "#f3f3f3", // own messages and pressed areas
   paper: "#ffffff",
+  wash: "#2021241a", // ink at 10%, behind a quoted message
 };
 
 // One font file per weight, so styles choose a family and never set fontWeight.
