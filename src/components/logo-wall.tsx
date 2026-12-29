@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedReaction,
@@ -10,8 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { LogoDisc } from "@/components/logo-disc";
-import universities from "@/data/universities.json";
-import { shuffle } from "@/lib/shuffle";
+import { topUniversities } from "@/data/top-universities";
 
 // How many logo widths each row moves in a second. The rows differ a little,
 // so the same logos never stay above each other.
@@ -20,7 +19,8 @@ const ROW_SPEEDS = [0.3, 0.25, 0.34];
 // Logos leave and enter this far outside the screen, so nobody sees them change.
 const HIDDEN_EDGE = 1.5;
 
-// Rows on the screen and logos next to each other, as in Chatingle-UI.svg.
+// Rows on the screen and logos next to each other, as in Chatingle-UI.svg. The largest layout
+// needs 24 logos, so with the 25 of topUniversities nobody sees the same one twice at once.
 function layoutFor(width: number) {
   if (width >= 1200) return { rows: 2, columns: 7 };
   if (width >= 640) return { rows: 2, columns: 5 };
@@ -29,26 +29,19 @@ function layoutFor(width: number) {
 
 export function LogoWall({ running }: { running: boolean }) {
   const { width, height } = useWindowDimensions();
-  const reducedMotion = useReducedMotion();
-  const [deck] = useState(() => shuffle(universities.map((university) => university.name)));
-  // People who prefer less motion start with a still wall and can press it to move.
-  const [paused, setPaused] = useState(reducedMotion);
+  const reducedMotion = useReducedMotion(); // people who prefer less motion get a still wall
 
   const { rows, columns } = layoutFor(width);
   const pitch = width / (columns + 0.12); // from the middle of one logo to the next
   const size = Math.round(Math.max(40, Math.min(pitch * 0.58, height * 0.112)));
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={paused ? "Logoları hareket ettir" : "Logoları durdur"}
-      onPress={() => setPaused(!paused)}
-      style={[styles.band, { paddingVertical: size * 0.32, gap: size * 0.24 }]}
-    >
+    // Only decoration: clicks do nothing, and screen readers skip it.
+    <View aria-hidden style={[styles.band, { paddingVertical: size * 0.32, gap: size * 0.24 }]}>
       {Array.from({ length: rows }, (_, row) => (
         <SlidingRow
           key={row}
-          names={deck.filter((_, index) => index % rows === row)}
+          names={topUniversities.filter((_, index) => index % rows === row)}
           // The first row goes right, the second left, the third right.
           direction={row % 2 === 0 ? 1 : -1}
           speed={ROW_SPEEDS[row]}
@@ -57,10 +50,10 @@ export function LogoWall({ running }: { running: boolean }) {
           count={Math.ceil(width / pitch) + 2 * HIDDEN_EDGE}
           pitch={pitch}
           size={size}
-          moving={running && !paused}
+          moving={running && !reducedMotion}
         />
       ))}
-    </Pressable>
+    </View>
   );
 }
 
@@ -115,7 +108,7 @@ type LogoProps = {
   size: number;
 };
 
-// A logo that leaves on one side comes back on the other side as a new university,
+// A logo that leaves on one side comes back on the other side as the next university of its row,
 // so a few views are enough to show all of them.
 function SlidingLogo({ names, index, count, distance, pitch, size }: LogoProps) {
   const [lap, setLap] = useState(0);
@@ -127,6 +120,11 @@ function SlidingLogo({ names, index, count, distance, pitch, size }: LogoProps) 
     }
   );
 
+  // Each lap moves every logo "count" places through the names. Right is lap 1, 2, 3 and left is
+  // lap -1, -2, -3, so the logos on the screen are always neighbours in the list. The second %
+  // keeps the number positive.
+  const nameIndex = (((index - lap * count) % names.length) + names.length) % names.length;
+
   const style = useAnimatedStyle(() => {
     const steps = index + distance.get();
     const place = steps - Math.floor(steps / count) * count; // always between 0 and count
@@ -135,15 +133,12 @@ function SlidingLogo({ names, index, count, distance, pitch, size }: LogoProps) 
 
   return (
     <Animated.View style={[styles.logo, { width: pitch }, style]}>
-      <LogoDisc
-        university={names[(index + Math.abs(lap) * count) % names.length]}
-        size={size}
-      />
+      <LogoDisc university={names[nameIndex]} size={size} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { overflow: "hidden" },
+  band: { overflow: "hidden", pointerEvents: "none" },
   logo: { position: "absolute", top: 0, left: 0, alignItems: "center" },
 });
