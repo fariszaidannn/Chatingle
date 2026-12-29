@@ -123,7 +123,7 @@ function SwipeIcon({ x, direction }: { x: SharedValue<number>; direction: 1 | -1
     <Animated.View
       style={[styles.icon, direction === 1 ? styles.leftIcon : styles.rightIcon, shown]}
     >
-      <ReplyIcon color={colors.paper} />
+      <ReplyIcon />
     </Animated.View>
   );
 }
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: ICON / 2,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.pressed,
     pointerEvents: "none",
   },
   leftIcon: { left: 4 },

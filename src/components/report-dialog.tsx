@@ -12,14 +12,14 @@ export function ReportDialog({ visible, onClose, onReport }: Props) {
         Sohbet hemen sona erer ve bu oda şikâyet edildi olarak işaretlenir.
       </Text>
       <View style={styles.actions}>
-        <PillButton compact label="Vazgeç" onPress={onClose} />
-        <PillButton compact filled label="Şikâyet et" onPress={onReport} />
+        <PillButton compact kind="quiet" label="Vazgeç" onPress={onClose} />
+        <PillButton compact kind="danger" label="Şikâyet et" onPress={onReport} />
       </View>
     </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  text: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: colors.ink },
+  text: { ...fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 24 },
 });

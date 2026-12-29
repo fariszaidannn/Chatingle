@@ -1,13 +1,14 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
-import { CellButton } from "@/components/cell-button";
 import { Column } from "@/components/column";
-import { BackIcon, SearchIcon } from "@/components/icons";
+import { SearchIcon } from "@/components/icons";
+import { ScreenHeader } from "@/components/screen-header";
 import { UniversityRow } from "@/components/university-row";
 import universities from "@/data/universities.json";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { colors, fonts, HEADER_HEIGHT, STROKE } from "@/theme";
+import { hasAcceptedRules } from "@/lib/rules-consent";
+import { colors, fonts } from "@/theme";
 
 // Splits text into words without Turkish letters, so "istanbul" finds "İstanbul".
 function toWords(text: string) {
@@ -42,15 +43,7 @@ export default function Universities() {
 
   return (
     <Column>
-      <View style={styles.header}>
-        <CellButton label="Geri" onPress={goBack} width={62}>
-          <BackIcon />
-        </CellButton>
-        <View style={styles.line} />
-        <Text accessibilityRole="header" style={styles.title}>
-          Üniversiteni seç
-        </Text>
-      </View>
+      <ScreenHeader title="Üniversiteni seç" onBack={goBack} />
       <View style={styles.search}>
         <View style={styles.searchIcon}>
           <SearchIcon />
@@ -59,7 +52,8 @@ export default function Universities() {
           value={search}
           onChangeText={setSearch}
           placeholder="Üniversite veya şehir ara"
-          placeholderTextColor={colors.slate}
+          placeholderTextColor={colors.muted}
+          keyboardAppearance="dark"
           accessibilityLabel="Üniversite veya şehir ara"
           autoCorrect={false}
           autoComplete="off"
@@ -70,12 +64,16 @@ export default function Universities() {
         data={results}
         keyExtractor={(university) => university.name}
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.list}
         renderItem={({ item }) => (
           <UniversityRow
             name={item.name}
             city={item.city}
             onPress={() =>
-              router.navigate({ pathname: "/chat", params: { university: item.name } })
+              router.navigate({
+                pathname: hasAcceptedRules() ? "/chat" : "/rules",
+                params: { university: item.name },
+              })
             }
           />
         )}
@@ -93,34 +91,20 @@ export default function Universities() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: HEADER_HEIGHT + STROKE,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: STROKE,
-    borderColor: colors.ink,
-  },
-  line: { alignSelf: "stretch", width: STROKE, backgroundColor: colors.ink },
-  title: { flex: 1, paddingHorizontal: 18, fontFamily: fonts.bold, fontSize: 22, color: colors.ink },
-  search: {
-    height: 60,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: STROKE,
-    borderColor: colors.ink,
-  },
-  searchIcon: { width: 62 + STROKE, alignItems: "center" },
+  search: { marginHorizontal: 16, marginBottom: 12, justifyContent: "center" },
+  searchIcon: { position: "absolute", left: 14, zIndex: 1, pointerEvents: "none" },
   input: {
-    flex: 1,
-    minWidth: 0,
-    alignSelf: "stretch",
-    paddingLeft: 18,
-    paddingRight: 16,
-    fontFamily: fonts.regular,
-    fontSize: 18,
-    color: colors.ink,
+    height: 50,
+    paddingLeft: 50,
+    paddingRight: 18,
+    borderRadius: 25,
+    backgroundColor: colors.raised,
+    ...fonts.regular,
+    fontSize: 16,
+    color: colors.text,
   },
+  list: { paddingHorizontal: 8, paddingBottom: 16 },
   empty: { paddingHorizontal: 24, paddingVertical: 40, gap: 6 },
-  emptyTitle: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: colors.ink },
-  emptyText: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: colors.slate },
+  emptyTitle: { ...fonts.medium, fontSize: 17, lineHeight: 23, color: colors.text },
+  emptyText: { ...fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted },
 });

@@ -1,23 +1,51 @@
-// Colours come from Chatingle-UI.svg. The interface is ink on white,
-// so the university logos are the only colour on the screen.
+import { Platform, type TextStyle } from "react-native";
+
+// Soft greens and greys on a dark page. Nothing is pure black or pure white, except behind the
+// logos, because strong contrast is what tires the eyes in a long conversation.
 export const colors = {
-  ink: "#202124",
-  slate: "#616366", // secondary text and logo rings
-  rule: "#96989b", // thin lines
-  faint: "#b9bbbd", // list dividers and disabled icons
-  tint: "#f3f3f3", // own messages and pressed areas
-  paper: "#ffffff",
-  wash: "#2021241a", // ink at 10%, behind a quoted message
+  page: "#141b1e", // screens, the chat header and the message bar
+  canvas: "#0e1416", // behind the messages, a little darker than the page
+  dot: "#212d31", // the pattern on the canvas
+  raised: "#202b2f", // buttons, text boxes, dialogs and the partner's messages
+  pressed: "#2c3a3f", // the same areas while pointed at or pressed
+  line: "#273337", // dividers
+  text: "#e3eae9",
+  muted: "#9cabae", // secondary text
+  faint: "#5f6e72", // disabled text and icons
+  own: "#1f5250", // own messages
+  ownMuted: "#aacfca", // the time on own messages
+  accent: "#83cdc1", // links, quotes and read ticks
+  online: "#7fd0a0",
+  danger: "#f0a093", // the second press of Skip, and reporting
+  paper: "#ffffff", // the logos are drawn for a white background
+  wash: "#e3eae914", // text at 8%, behind a quoted message
 };
 
-// One font file per weight, so styles choose a family and never set fontWeight.
+const web = Platform.OS === "web";
+
+// SF Pro belongs to Apple. Apple devices already have it, but its licence does not allow
+// publishing the files with an app. Every other device gets Inter, the closest free font.
+export const hasSanFrancisco =
+  Platform.OS === "ios" || (web && /Mac|iPhone|iPad/.test(navigator.userAgent));
+
+function font(fontWeight: "400" | "500", inter: string): TextStyle {
+  if (hasSanFrancisco) return { fontFamily: "System", fontWeight };
+  // A computer where somebody installed SF Pro Display uses that copy. Its letters are drawn for
+  // titles, so small text needs a little more space between them.
+  if (web) {
+    return { fontFamily: `"SF Pro Display", ${inter}, sans-serif`, fontWeight, letterSpacing: 0.2 };
+  }
+  return { fontFamily: inter };
+}
+
+// Used as ...fonts.regular inside a style. There is no bold: medium is the heaviest weight.
 export const fonts = {
-  regular: "FamiljenGrotesk_400Regular",
-  bold: "FamiljenGrotesk_700Bold",
+  regular: font("400", "Inter_400Regular"),
+  medium: font("500", "Inter_500Medium"),
 };
 
-export const HEADER_HEIGHT = 72;
-export const STROKE = 2;
+export const HEADER_HEIGHT = 68;
 
-// Wide windows show the list and the chat in one centred column.
-export const COLUMN_WIDTH = 880;
+// In a wide window the content stays in the middle, and these are its widest sizes.
+export const COLUMN_WIDTH = 560; // lists and texts
+export const CHAT_WIDTH = 880;

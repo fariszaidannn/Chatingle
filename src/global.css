@@ -1,34 +1,37 @@
-/* Web only: the parts the browser draws by itself. */
+/* Web only: the parts the browser draws by itself. The colours are the ones in theme.ts. */
 html {
+  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: #ffffff;
+  background: #141b1e;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background: #202124;
-  color: #ffffff;
+  background: #83cdc1;
+  color: #141b1e;
 }
 
 :focus-visible {
-  outline: 2px solid #202124;
-  outline-offset: 3px;
+  outline: 2px solid #83cdc1;
+  outline-offset: 2px;
 }
 
-/* Text boxes fill their whole cell, so the caret shows the focus. */
+/* Text boxes are rounded, so the focus ring sits inside their edge. */
 input {
-  caret-color: #202124;
+  caret-color: #83cdc1;
 }
 
 input:focus-visible {
-  outline: none;
+  outline: 1.5px solid #5f6e72;
+  outline-offset: -1.5px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #96989b transparent;
+  scrollbar-color: #3a4a4f transparent;
 }

@@ -1,9 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
 import { TicksIcon } from "@/components/icons";
 import { Quote } from "@/components/quote";
 import { SwipeToReply } from "@/components/swipe-to-reply";
-import { colors, fonts, STROKE } from "@/theme";
+import { colors, fonts } from "@/theme";
 
 type Props = {
   text: string;
@@ -11,17 +10,14 @@ type Props = {
   mine: boolean;
   read: boolean; // only shown on own messages
   first: boolean; // first of several messages in a row
-  last: boolean; // last of them; only this one gets the tail
   quote?: { author: string; text: string };
   canReply: boolean;
   onReply: () => void;
 };
 
-// The shape, the quote and the place of the time come from "Text Chat Bubbles UI Kit" in Figma
-// (Theme 2). The colours and the outline are Chatingle's own.
+// The quote and the place of the time come from "Text Chat Bubbles UI Kit" in Figma (Theme 2).
 export function MessageBubble(props: Props) {
-  const { text, time, mine, read, first, last, quote, canReply, onReply } = props;
-  const fill = mine ? colors.tint : colors.paper;
+  const { text, time, mine, read, first, quote, canReply, onReply } = props;
 
   const label = [
     `${mine ? "Sen" : "Karşındaki"}: ${text}`,
@@ -39,12 +35,7 @@ export function MessageBubble(props: Props) {
           accessibilityLabel={label.filter(Boolean).join(", ")}
           accessibilityActions={canReply ? [{ name: "reply", label: "Yanıtla" }] : undefined}
           onAccessibilityAction={onReply}
-          style={[
-            styles.bubble,
-            { backgroundColor: fill },
-            !first && (mine ? styles.mineJoinedTop : styles.theirJoinedTop),
-            !last && (mine ? styles.mineJoinedBottom : styles.theirJoinedBottom),
-          ]}
+          style={[styles.bubble, mine ? styles.mine : styles.their]}
         >
           {quote ? <Quote author={quote.author} text={quote.text} style={styles.quote} /> : null}
           <Text style={styles.text}>
@@ -56,71 +47,33 @@ export function MessageBubble(props: Props) {
             </Text>
           </Text>
           <View style={styles.stamp}>
-            <Text style={styles.time}>{time}</Text>
-            {mine ? <TicksIcon read={read} /> : null}
+            <Text style={[styles.time, mine && styles.mineTime]}>{time}</Text>
+            {mine ? <TicksIcon read={read} color={read ? colors.accent : colors.ownMuted} /> : null}
           </View>
-          {last ? <Tail mine={mine} fill={fill} /> : null}
         </View>
       </SwipeToReply>
     </View>
   );
 }
 
-// The fill covers the bubble's own corner line, then the outline goes around the tail.
-function Tail({ mine, fill }: { mine: boolean; fill: string }) {
-  return (
-    <View style={[styles.tail, mine ? styles.mineTail : styles.theirTail]}>
-      <Svg width={14} height={18} viewBox="-2 -2 14 18">
-        <Path d="M6 -1V7.6C6.8 10 8.1 12 10.3 14C7.2 13.9 3.2 13.4 0 11L-0.6 9L4.5 -1Z" fill={fill} />
-        <Path
-          d="M6 -1V7.6C6.8 10 8.1 12 10.3 14C7.2 13.9 3.2 13.4 0 11"
-          fill="none"
-          stroke={colors.ink}
-          strokeWidth={STROKE}
-          strokeLinejoin="round"
-        />
-      </Svg>
-    </View>
-  );
-}
-
-const RADIUS = 16;
-const JOINED = 8; // the corners between two messages of the same person
-
 const styles = StyleSheet.create({
   firstRow: { marginTop: 14 },
-  nextRow: { marginTop: 3 },
-  bubble: {
-    paddingHorizontal: 10,
-    paddingTop: 5,
-    paddingBottom: 6,
-    borderWidth: STROKE,
-    borderColor: colors.ink,
-    borderRadius: RADIUS,
-  },
-  mineJoinedTop: { borderTopRightRadius: JOINED },
-  mineJoinedBottom: { borderBottomRightRadius: JOINED },
-  theirJoinedTop: { borderTopLeftRadius: JOINED },
-  theirJoinedBottom: { borderBottomLeftRadius: JOINED },
-  quote: { marginTop: 3, marginBottom: 5 },
-  text: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: colors.ink },
-  time: {
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 15,
-    letterSpacing: 0.24,
-    color: colors.slate,
-  },
+  nextRow: { marginTop: 4 },
+  bubble: { paddingHorizontal: 13, paddingTop: 7, paddingBottom: 8, borderRadius: 18 },
+  // The small corner points to the side of the person who wrote it.
+  mine: { borderTopRightRadius: 5, backgroundColor: colors.own },
+  their: { borderTopLeftRadius: 5, backgroundColor: colors.raised },
+  quote: { marginTop: 2, marginBottom: 6, marginHorizontal: -4 },
+  text: { ...fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
+  time: { ...fonts.regular, fontSize: 12, lineHeight: 15, color: colors.muted },
+  mineTime: { color: colors.ownMuted },
   space: { color: "transparent" },
   stamp: {
     position: "absolute",
-    right: 9,
-    bottom: 5,
+    right: 11,
+    bottom: 7,
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: 3,
   },
-  tail: { position: "absolute", bottom: -(1 + STROKE), pointerEvents: "none" },
-  mineTail: { right: -(5 + STROKE) },
-  theirTail: { left: -(5 + STROKE), transform: [{ scaleX: -1 }] },
 });

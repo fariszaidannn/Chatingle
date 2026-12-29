@@ -1,29 +1,31 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { CellButton } from "@/components/cell-button";
-import { FlagIcon } from "@/components/icons";
+import { IconButton } from "@/components/icon-button";
+import { FlagIcon, WaveIcon } from "@/components/icons";
 import { TurningLogo } from "@/components/turning-logo";
 import universities from "@/data/universities.json";
 import type { University } from "@/lib/demo-partner";
 import { shuffle } from "@/lib/shuffle";
-import { colors, fonts, HEADER_HEIGHT, STROKE } from "@/theme";
+import { CHAT_WIDTH, colors, fonts, HEADER_HEIGHT } from "@/theme";
 
 type Props = {
   partner: University | null; // null while searching
-  status: string;
+  status: "çevrimiçi" | "yazıyor…" | "ayrıldı";
+  canWave: boolean;
+  onWave: () => void;
   canReport: boolean;
   onReport: () => void;
 };
 
 const LONG_NAME = 26; // longer names are written smaller, on two lines
 
-export function ChatHeader({ partner, status, canReport, onReport }: Props) {
+export function ChatHeader({ partner, status, canWave, onWave, canReport, onReport }: Props) {
   const passing = usePassingUniversity(partner === null);
   const long = partner !== null && partner.name.length > LONG_NAME;
 
   return (
     <View style={styles.header}>
-      <TurningLogo university={partner?.name ?? passing} size={46} duration={520} />
+      <TurningLogo university={partner?.name ?? passing} size={44} duration={520} />
       <View style={styles.text}>
         <Text
           accessibilityRole="header"
@@ -34,15 +36,17 @@ export function ChatHeader({ partner, status, canReport, onReport }: Props) {
         </Text>
         {partner ? (
           <View accessibilityLiveRegion="polite" style={styles.details}>
+            <Text style={[styles.detail, status !== "ayrıldı" && styles.online]}>{status}</Text>
             <Text style={styles.detail}>{partner.city}</Text>
-            <Text style={[styles.detail, styles.status]}>{status}</Text>
           </View>
         ) : null}
       </View>
-      <View style={styles.line} />
-      <CellButton label="Sohbeti şikâyet et" onPress={onReport} width={62} disabled={!canReport}>
-        <FlagIcon color={canReport ? colors.ink : colors.faint} />
-      </CellButton>
+      <IconButton plain label="Selam ver" onPress={onWave} disabled={!canWave}>
+        <WaveIcon color={canWave ? colors.accent : colors.faint} />
+      </IconButton>
+      <IconButton plain label="Sohbeti şikâyet et" onPress={onReport} disabled={!canReport}>
+        <FlagIcon color={canReport ? colors.muted : colors.faint} />
+      </IconButton>
     </View>
   );
 }
@@ -63,18 +67,19 @@ function usePassingUniversity(searching: boolean) {
 
 const styles = StyleSheet.create({
   header: {
-    height: HEADER_HEIGHT + STROKE,
+    width: "100%",
+    maxWidth: CHAT_WIDTH,
+    height: HEADER_HEIGHT,
+    alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 14,
-    borderBottomWidth: STROKE,
-    borderColor: colors.ink,
+    paddingRight: 6,
   },
   text: { flex: 1, paddingHorizontal: 12 },
-  name: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, color: colors.ink },
-  longName: { fontSize: 16, lineHeight: 18 },
-  details: { flexDirection: "row", gap: 10, marginTop: 1 },
-  detail: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.slate },
-  status: { flexShrink: 1 },
-  line: { alignSelf: "stretch", width: STROKE, backgroundColor: colors.ink },
+  name: { ...fonts.medium, fontSize: 17, lineHeight: 22, color: colors.text },
+  longName: { fontSize: 15, lineHeight: 18 },
+  details: { flexDirection: "row", gap: 8 },
+  detail: { ...fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted },
+  online: { color: colors.online },
 });

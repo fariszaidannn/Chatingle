@@ -23,12 +23,12 @@ export function Quote({ author, text, style }: Props) {
 const styles = StyleSheet.create({
   quote: {
     flexDirection: "row",
-    borderRadius: 4,
+    borderRadius: 8,
     overflow: "hidden",
     backgroundColor: colors.wash,
   },
-  bar: { width: 3, backgroundColor: colors.ink },
+  bar: { width: 3, backgroundColor: colors.accent },
   texts: { flexShrink: 1, paddingLeft: 9, paddingRight: 8, paddingTop: 2, paddingBottom: 4 },
-  author: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink },
-  text: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 18, color: colors.ink },
+  author: { ...fonts.medium, fontSize: 13, lineHeight: 18, color: colors.accent },
+  text: { ...fonts.regular, fontSize: 14, lineHeight: 18, color: colors.text },
 });

@@ -1,9 +1,17 @@
 import { type ComponentRef, type RefObject, useEffect, useEffectEvent, useState } from "react";
-import { Platform, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { CellButton } from "@/components/cell-button";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { IconButton, ICON_BUTTON } from "@/components/icon-button";
 import { CloseIcon, SendIcon } from "@/components/icons";
 import { Quote } from "@/components/quote";
-import { colors, fonts, STROKE } from "@/theme";
+import { CHAT_WIDTH, colors, fonts } from "@/theme";
 
 // How long "Emin misin?" waits for the second press before going back to "Skip".
 const SKIP_CONFIRM_MS = 3000;
@@ -69,34 +77,36 @@ export function MessageBar(props: Props) {
   }, [shortcuts]);
 
   return (
-    <>
+    <View style={styles.bar}>
       {reply ? (
-        <View accessibilityLiveRegion="polite" style={styles.reply}>
+        <View accessibilityLiveRegion="polite" style={styles.row}>
           <Quote author={reply.author} text={reply.text} style={styles.quote} />
-          <View style={styles.line} />
-          <CellButton label="Yanıtlamayı iptal et" onPress={onCancelReply} width={wide ? 80 : 62}>
-            <CloseIcon />
-          </CellButton>
+          <IconButton plain label="Yanıtlamayı iptal et" onPress={onCancelReply}>
+            <CloseIcon color={colors.muted} />
+          </IconButton>
         </View>
       ) : null}
-      <View style={styles.bar}>
-        <CellButton
-          label={asking ? "Skip: emin misin?" : "Skip: sıradaki kişiye geç"}
-          onPress={pressSkip}
-          width={wide ? 108 : 78}
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={asking ? "Skip: emin misin?" : "Skip: sıradaki kişiye geç"}
+          accessibilityState={{ disabled: !canSkip }}
           disabled={!canSkip}
-          filled={asking}
+          onPress={pressSkip}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+            styles.skip,
+            wide && styles.wideSkip,
+            (pressed || hovered) && canSkip && styles.skipPressed,
+            asking && styles.skipAsking,
+          ]}
         >
-          <Text style={[styles.skip, !canSkip && styles.disabled, asking && styles.asking]}>
+          <Text style={[styles.skipText, !canSkip && styles.disabled, asking && styles.askingText]}>
             {asking ? "Emin misin?" : "Skip"}
           </Text>
-          {Platform.OS === "web" && wide ? (
-            <Text style={[styles.key, !canSkip && styles.disabled, asking && styles.askingKey]}>
-              Esc
-            </Text>
+          {Platform.OS === "web" && wide && !asking ? (
+            <Text style={[styles.key, !canSkip && styles.disabled]}>Esc</Text>
           ) : null}
-        </CellButton>
-        <View style={styles.line} />
+        </Pressable>
         <TextInput
           ref={input}
           value={text}
@@ -104,51 +114,66 @@ export function MessageBar(props: Props) {
           onSubmitEditing={send}
           submitBehavior="submit"
           returnKeyType="send"
+          keyboardAppearance="dark"
           editable={open}
           maxLength={500}
           placeholder={open ? "Mesaj yaz" : ""}
-          placeholderTextColor={colors.slate}
+          placeholderTextColor={colors.muted}
           accessibilityLabel="Mesaj yaz"
           autoComplete="off"
-          style={[styles.input, wide && styles.wideInput]}
+          style={styles.input}
         />
-        <View style={styles.line} />
-        <CellButton label="Gönder" onPress={send} width={wide ? 80 : 62} disabled={!canSend}>
-          <SendIcon color={open ? colors.ink : colors.faint} />
-        </CellButton>
+        <IconButton label="Gönder" onPress={send} disabled={!canSend}>
+          <SendIcon color={canSend ? colors.accent : colors.faint} />
+        </IconButton>
       </View>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  reply: { flexDirection: "row", borderTopWidth: STROKE, borderColor: colors.ink },
-  quote: { flex: 1, marginHorizontal: 12, marginVertical: 8 },
   bar: {
-    height: 60 + STROKE,
-    flexDirection: "row",
-    borderTopWidth: STROKE,
-    borderColor: colors.ink,
+    width: "100%",
+    maxWidth: CHAT_WIDTH,
+    alignSelf: "center",
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
   },
-  line: { alignSelf: "stretch", width: 1.8, backgroundColor: colors.ink },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  quote: { flex: 1 },
   skip: {
-    fontFamily: fonts.bold,
-    fontSize: 18,
-    lineHeight: 21,
-    color: colors.ink,
+    width: 78,
+    height: ICON_BUTTON,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    borderRadius: ICON_BUTTON / 2,
+    backgroundColor: colors.raised,
+  },
+  wideSkip: { width: 116 },
+  skipPressed: { backgroundColor: colors.pressed },
+  skipAsking: { backgroundColor: colors.danger },
+  skipText: {
+    ...fonts.medium,
+    fontSize: 15,
+    lineHeight: 18,
+    color: colors.text,
     textAlign: "center",
   },
-  asking: { fontSize: 16, lineHeight: 18, color: colors.paper },
-  key: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 16, color: colors.slate },
-  askingKey: { color: colors.faint },
+  askingText: { color: colors.page },
+  key: { ...fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
   disabled: { color: colors.faint },
   input: {
     flex: 1,
     minWidth: 0,
-    paddingHorizontal: 15,
-    fontFamily: fonts.regular,
-    fontSize: 18,
-    color: colors.ink,
+    height: ICON_BUTTON,
+    paddingHorizontal: 18,
+    borderRadius: ICON_BUTTON / 2,
+    backgroundColor: colors.raised,
+    ...fonts.regular,
+    fontSize: 16,
+    color: colors.text,
   },
-  wideInput: { paddingHorizontal: 22 },
 });

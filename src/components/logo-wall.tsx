@@ -12,7 +12,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { LogoDisc } from "@/components/logo-disc";
 import universities from "@/data/universities.json";
 import { shuffle } from "@/lib/shuffle";
-import { colors } from "@/theme";
 
 // How many logo widths each row moves in a second. The rows differ a little,
 // so the same logos never stay above each other.
@@ -145,11 +144,6 @@ function SlidingLogo({ names, index, count, distance, pitch, size }: LogoProps) 
 }
 
 const styles = StyleSheet.create({
-  band: {
-    borderTopWidth: 1.6,
-    borderBottomWidth: 1.6,
-    borderColor: colors.rule,
-    overflow: "hidden",
-  },
+  band: { overflow: "hidden" },
   logo: { position: "absolute", top: 0, left: 0, alignItems: "center" },
 });

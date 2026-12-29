@@ -27,10 +27,10 @@ export function HelpDialog({ visible, onClose }: { visible: boolean; onClose: ()
 }
 
 const styles = StyleSheet.create({
-  steps: { gap: 24 },
+  steps: { gap: 20 },
   step: { flexDirection: "row" },
-  number: { width: 33, fontFamily: fonts.bold, fontSize: 19, lineHeight: 24, color: colors.ink },
+  number: { width: 28, ...fonts.medium, fontSize: 16, lineHeight: 22, color: colors.accent },
   text: { flex: 1, gap: 3 },
-  action: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.ink },
-  detail: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.slate },
+  action: { ...fonts.medium, fontSize: 16, lineHeight: 22, color: colors.text },
+  detail: { ...fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted },
 });

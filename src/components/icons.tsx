@@ -5,31 +5,29 @@ type Props = { color?: string };
 
 const line = {
   fill: "none",
-  strokeWidth: 2.35,
+  strokeWidth: 2,
   strokeLinecap: "round",
   strokeLinejoin: "round",
 } as const;
 
-const outline = { stroke: colors.ink, strokeWidth: 2.35, strokeLinejoin: "round" } as const;
-
 // The flag and the paper plane use the same paths as Chatingle-UI.svg.
-export function FlagIcon({ color = colors.ink }: Props) {
+export function FlagIcon({ color = colors.text }: Props) {
   return (
-    <Svg width={32} height={32} viewBox="-16 -16 32 32">
+    <Svg width={24} height={24} viewBox="-16 -16 32 32">
       <Path d="M-10 14V-13 M-10 -12H11L3 -4L11 4H-10" stroke={color} {...line} />
     </Svg>
   );
 }
 
-export function SendIcon({ color = colors.ink }: Props) {
+export function SendIcon({ color = colors.text }: Props) {
   return (
-    <Svg width={32} height={32} viewBox="-15 -16 32 32">
+    <Svg width={26} height={26} viewBox="-15 -16 32 32">
       <Path d="M-12 -12 L14 0 L-12 12 L-7 0 Z M-7 0 H13" stroke={color} {...line} />
     </Svg>
   );
 }
 
-export function CloseIcon({ color = colors.ink }: Props) {
+export function CloseIcon({ color = colors.text }: Props) {
   return (
     <Svg width={24} height={24} viewBox="-12 -12 24 24">
       <Path d="M-6.5 -6.5L6.5 6.5 M6.5 -6.5L-6.5 6.5" stroke={color} {...line} />
@@ -37,7 +35,7 @@ export function CloseIcon({ color = colors.ink }: Props) {
   );
 }
 
-export function ReplyIcon({ color = colors.ink }: Props) {
+export function ReplyIcon({ color = colors.text }: Props) {
   return (
     <Svg width={20} height={20} viewBox="-13 -13 26 26">
       <Path d="M-3 -9L-10 -2L-3 5 M-10 -2H3Q10 -2 10 5V9" stroke={color} {...line} />
@@ -46,7 +44,7 @@ export function ReplyIcon({ color = colors.ink }: Props) {
 }
 
 // One tick: delivered. Two ticks: read. Both use the paths of the Figma bubble kit.
-export function TicksIcon({ read, color = colors.ink }: Props & { read: boolean }) {
+export function TicksIcon({ read, color = colors.text }: Props & { read: boolean }) {
   return (
     <Svg width={15} height={15} viewBox={read ? "0 0 60 60" : "0 0 15 15"}>
       {read ? (
@@ -70,19 +68,34 @@ export function TicksIcon({ read, color = colors.ink }: Props & { read: boolean 
   );
 }
 
-export function BackIcon({ color = colors.ink }: Props) {
+export function BackIcon({ color = colors.text }: Props) {
   return (
-    <Svg width={32} height={32} viewBox="-16 -16 32 32">
-      <Path d="M12 0H-12 M-3 -9L-12 0L-3 9" stroke={color} {...line} />
+    <Svg width={24} height={24} viewBox="-12 -12 24 24">
+      <Path d="M3 -7L-4 0L3 7" stroke={color} {...line} />
     </Svg>
   );
 }
 
-export function SearchIcon({ color = colors.ink }: Props) {
+export function SearchIcon({ color = colors.muted }: Props) {
   return (
-    <Svg width={32} height={32} viewBox="-16 -16 32 32">
+    <Svg width={26} height={26} viewBox="-16 -16 32 32">
       <Circle cx={-2} cy={-2} r={8.5} stroke={color} {...line} />
       <Path d="M4.5 4.5L11 11" stroke={color} {...line} />
+    </Svg>
+  );
+}
+
+// The hand comes from Lucide (ISC licence), turned a little so that it waves.
+export function WaveIcon({ color = colors.text }: Props) {
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path
+        d="M18 11V6a2 2 0 0 0-4 0 M14 10V4a2 2 0 0 0-4 0v2 M10 10.5V6a2 2 0 0 0-4 0v8 M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"
+        transform="rotate(-14 12 12)"
+        stroke={color}
+        {...line}
+        strokeWidth={1.6}
+      />
     </Svg>
   );
 }
@@ -90,9 +103,18 @@ export function SearchIcon({ color = colors.ink }: Props) {
 // The app's mark: a small version of the chat screen, their message and yours.
 export function BrandMark() {
   return (
-    <Svg width={46} height={36} viewBox="0 0 46 36">
-      <Path d="M2 1.5H25Q29 1.5 29 5.5V11Q29 15 25 15H11.5Q7.5 15 7.5 11V7Z" fill={colors.paper} {...outline} />
-      <Path d="M44 21H21Q17 21 17 25V30.5Q17 34.5 21 34.5H34.5Q38.5 34.5 38.5 30.5V26.5Z" {...outline} fill={colors.ink} />
+    <Svg width={36} height={28} viewBox="0 0 46 36">
+      <Path
+        d="M2 1.5H25Q29 1.5 29 5.5V11Q29 15 25 15H11.5Q7.5 15 7.5 11V7Z"
+        stroke={colors.text}
+        {...line}
+      />
+      <Path
+        d="M44 21H21Q17 21 17 25V30.5Q17 34.5 21 34.5H34.5Q38.5 34.5 38.5 30.5V26.5Z"
+        stroke={colors.accent}
+        {...line}
+        fill={colors.accent}
+      />
     </Svg>
   );
 }

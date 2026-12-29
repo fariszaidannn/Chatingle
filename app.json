@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "chatingle",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -22,6 +22,7 @@
     "web": {
       "output": "single",
       "lang": "tr",
+      "themeColor": "#141b1e",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -29,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#141b1e",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

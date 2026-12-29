@@ -16,7 +16,7 @@ export function UniversityRow({ name, city, onPress }: Props) {
       onHoverOut={() => setHovered(false)}
       style={({ pressed }) => [styles.row, (hovered || pressed) && styles.active]}
     >
-      <LogoDisc university={name} size={48} />
+      <LogoDisc university={name} size={46} />
       <View style={styles.text}>
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.city}>{city}</Text>
@@ -29,15 +29,14 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderBottomWidth: 1.35,
-    borderColor: colors.faint,
-    outlineOffset: -6,
+    gap: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 16,
+    outlineOffset: -3,
   },
-  active: { backgroundColor: colors.tint },
+  active: { backgroundColor: colors.raised },
   text: { flex: 1 },
-  name: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink },
-  city: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.slate },
+  name: { ...fonts.regular, fontSize: 16, lineHeight: 21, color: colors.text },
+  city: { ...fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted },
 });

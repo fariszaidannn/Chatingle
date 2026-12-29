@@ -1,13 +1,14 @@
 import { useIsFocused, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HelpDialog } from "@/components/help-dialog";
+import { IconButton } from "@/components/icon-button";
 import { BrandMark } from "@/components/icons";
 import { LogoWall } from "@/components/logo-wall";
 import { PillButton } from "@/components/pill-button";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { colors, fonts, STROKE } from "@/theme";
+import { colors, fonts, HEADER_HEIGHT } from "@/theme";
 
 export default function Landing() {
   usePageTitle("Chatingle");
@@ -26,18 +27,9 @@ export default function Landing() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <BrandMark />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Nasıl kullanılır?"
-          onPress={() => setHelpOpen(true)}
-          style={styles.help}
-        >
-          {({ pressed }) => (
-            <View style={[styles.helpCircle, pressed && styles.helpPressed]}>
-              <Text style={[styles.helpMark, pressed && styles.helpMarkPressed]}>?</Text>
-            </View>
-          )}
-        </Pressable>
+        <IconButton label="Nasıl kullanılır?" onPress={() => setHelpOpen(true)}>
+          <Text style={styles.helpMark}>?</Text>
+        </IconButton>
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}>
@@ -71,46 +63,31 @@ export default function Landing() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper },
+  screen: { flex: 1, backgroundColor: colors.page },
   header: {
-    height: 64 + STROKE,
+    height: HEADER_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingLeft: 20,
-    paddingRight: 12,
-    borderBottomWidth: STROKE,
-    borderColor: colors.ink,
+    paddingHorizontal: 16,
   },
-  help: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
-  helpCircle: {
-    width: 30,
-    height: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2.1,
-    borderColor: colors.ink,
-    borderRadius: 15,
-  },
-  helpPressed: { backgroundColor: colors.ink },
-  helpMark: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 24, color: colors.ink },
-  helpMarkPressed: { color: colors.paper },
+  helpMark: { ...fonts.regular, fontSize: 19, lineHeight: 24, color: colors.text },
   content: { flexGrow: 1 },
   // The free height is shared in the same proportions as in Chatingle-UI.svg.
   above: { flexGrow: 42, minHeight: 10 },
   between: { flexGrow: 36, minHeight: 10 },
   below: { flexGrow: 66, minHeight: 12 },
   intro: { alignItems: "center", paddingHorizontal: 24 },
-  title: { fontFamily: fonts.bold, letterSpacing: -0.6, color: colors.ink, textAlign: "center" },
+  title: { ...fonts.regular, letterSpacing: -1, color: colors.text, textAlign: "center" },
   description: {
     marginTop: 8,
     marginBottom: 32,
-    fontFamily: fonts.regular,
-    fontSize: 18,
-    lineHeight: 26,
-    color: colors.slate,
+    ...fonts.regular,
+    fontSize: 17,
+    lineHeight: 25,
+    color: colors.muted,
     textAlign: "center",
   },
   shortDescription: { marginTop: 2, marginBottom: 14 },
-  largeDescription: { marginBottom: 40, fontSize: 22, lineHeight: 31 },
+  largeDescription: { marginBottom: 40, fontSize: 21, lineHeight: 30 },
 });
