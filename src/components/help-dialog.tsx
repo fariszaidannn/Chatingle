@@ -3,7 +3,10 @@ import { Dialog } from "@/components/dialog";
 import { colors, fonts } from "@/theme";
 
 const STEPS = [
-  { action: "Üniversiteni seç.", detail: "Karşındaki seni bu adla görür." },
+  {
+    action: "Üniversiteni seç ve giriş yap.",
+    detail: "Karşındaki yalnızca üniversiteni ve şehrini görür.",
+  },
   { action: "Eşleş ve yazmaya başla.", detail: "Eşleştiğin kişi başka üniversiteden." },
   { action: "Geçmek için Skip’e iki kez bas.", detail: "Rahatsız olursan bayrağa bas." },
 ];

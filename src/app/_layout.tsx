@@ -7,6 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { AccountProvider } from "@/hooks/use-account";
 import { colors, hasSanFrancisco } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -25,9 +26,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView>
       <StatusBar style="light" />
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
-      />
+      <AccountProvider>
+        <Stack
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
+        />
+      </AccountProvider>
     </GestureHandlerRootView>
   );
 }

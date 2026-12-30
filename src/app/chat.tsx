@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, StyleSheet, Text, type TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,21 +10,23 @@ import { Notice } from "@/components/notice";
 import { PillButton } from "@/components/pill-button";
 import { ReportDialog } from "@/components/report-dialog";
 import { RulesDialog } from "@/components/rules-dialog";
-import { universityLogos } from "@/data/university-logos";
+import { StudentOnly } from "@/components/student-only";
 import { type Message, useChatRoom } from "@/hooks/use-chat-room";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { hasAcceptedRules } from "@/lib/rules-consent";
 import { CHAT_WIDTH, colors, fonts } from "@/theme";
 
 export default function Chat() {
-  const { university } = useLocalSearchParams<{ university?: string }>();
-
-  // The link can be opened without a university, or with a wrong one.
-  if (!university || !(university in universityLogos)) return <Redirect href="/universities" />;
-  if (!hasAcceptedRules()) {
-    return <Redirect href={{ pathname: "/rules", params: { university } }} />;
-  }
-  return <ChatRoom university={university} />;
+  return (
+    <StudentOnly>
+      {(profile) =>
+        profile.acceptedRules ? (
+          <ChatRoom university={profile.name} />
+        ) : (
+          <Redirect href="/rules" />
+        )
+      }
+    </StudentOnly>
+  );
 }
 
 function ChatRoom({ university }: { university: string }) {
@@ -67,11 +69,6 @@ function ChatRoom({ university }: { university: string }) {
     list.current?.scrollToOffset({ offset: contentHeight.current, animated: false });
   }
 
-  function stopSearching() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/universities");
-  }
-
   function report() {
     setDialog(null);
     room.report();
@@ -96,7 +93,7 @@ function ChatRoom({ university }: { university: string }) {
               <Text accessibilityLiveRegion="polite" style={styles.searchingText}>
                 Başka bir üniversiteden{"\n"}biri aranıyor.
               </Text>
-              <PillButton compact kind="quiet" label="Aramayı durdur" onPress={stopSearching} />
+              <PillButton compact kind="quiet" label="Aramayı durdur" onPress={() => router.dismissTo("/")} />
             </View>
           ) : (
             <FlatList

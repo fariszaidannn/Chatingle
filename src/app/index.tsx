@@ -7,12 +7,16 @@ import { IconButton } from "@/components/icon-button";
 import { BrandMark } from "@/components/icons";
 import { LogoWall } from "@/components/logo-wall";
 import { PillButton } from "@/components/pill-button";
+import { StudentCard } from "@/components/student-card";
+import { useAccount } from "@/hooks/use-account";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { colors, fonts, HEADER_HEIGHT } from "@/theme";
 
 export default function Landing() {
   usePageTitle("Chatingle");
   const router = useRouter();
+  const { profile, problem, signOut } = useAccount();
+  const signedIn = profile !== null || problem === "offline";
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -52,7 +56,19 @@ export default function Landing() {
           >
             Başka bir üniversiteden biriyle{short ? " " : "\n"}tanış, sohbet et.
           </Text>
-          <PillButton label="Başla" onPress={() => router.navigate("/universities")} />
+          <PillButton
+            label="Başla"
+            onPress={() => router.navigate(signedIn ? "/chat" : "/universities")}
+          />
+          {profile ? (
+            <View style={styles.account}>
+              <Text style={styles.accountText}>Karşındaki seni böyle görür:</Text>
+              <StudentCard name={profile.name} city={profile.city} />
+              <Text accessibilityRole="button" onPress={signOut} style={styles.signOut}>
+                Çıkış yap
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View style={styles.below} />
       </ScrollView>
@@ -89,5 +105,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   shortDescription: { marginTop: 2, marginBottom: 14 },
+  account: { alignItems: "center", marginTop: 28 },
+  accountText: {
+    ...fonts.regular,
+    marginBottom: 10,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.muted,
+  },
+  signOut: {
+    ...fonts.medium,
+    marginTop: 4,
+    padding: 10,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.accent,
+  },
   largeDescription: { marginBottom: 40, fontSize: 21, lineHeight: 30 },
 });

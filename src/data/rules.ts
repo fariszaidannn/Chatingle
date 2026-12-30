@@ -1,7 +1,7 @@
-// Write the real addresses here before the app is published. The brackets show in the app.
-const SUPPORT_EMAIL = "[destek e-postası]";
-const SOCIAL_MEDIA = "[sosyal medya hesabı]";
-const PAYMENT_PROVIDER = "[ödeme kuruluşu]";
+// Not decided yet. A rule that needs one of these stays hidden until it is written here.
+const SUPPORT_EMAIL: string = "";
+const SOCIAL_MEDIA: string = "";
+const PAYMENT_PROVIDER: string = "";
 
 // The three rules everybody has to accept before the first chat.
 export const mainRules = [
@@ -13,7 +13,7 @@ export const mainRules = [
   { rule: "Tehdit ve taciz yasak", detail: "Seni rahatsız eden olursa şikâyet et." },
 ];
 
-export const allRules = [
+const sections = [
   {
     title: "Sohbet kuralları",
     items: mainRules.map(({ rule, detail }) => `${rule}. ${detail}`),
@@ -23,7 +23,8 @@ export const allRules = [
     items: [
       "Moderatör sohbeti inceler, seni uyarabilir veya yasaklayabilir.",
       "Bir hafta içinde birden fazla kişi seni şikâyet ederse inceleme bitene kadar sohbete giremezsin.",
-      `Yanlışlıkla yasaklandığını düşünüyorsan kanıtınla birlikte bize yaz: ${SUPPORT_EMAIL}`,
+      SUPPORT_EMAIL &&
+        `Yanlışlıkla yasaklandığını düşünüyorsan kanıtınla birlikte bize yaz: ${SUPPORT_EMAIL}`,
     ],
   },
   {
@@ -54,12 +55,22 @@ export const allRules = [
     title: "Premium üyelik",
     items: [
       "Bir kez ödersin, otomatik yenilenmez.",
-      `Ödemeyi alan kuruluş üniversite e-posta adresini de görür: ${PAYMENT_PROVIDER}`,
-      `Ödemeden bir saat sonra üyeliğin hâlâ açılmadıysa bize yaz: ${SUPPORT_EMAIL}`,
+      PAYMENT_PROVIDER &&
+        `Ödemeyi alan kuruluş üniversite e-posta adresini de görür: ${PAYMENT_PROVIDER}`,
+      SUPPORT_EMAIL &&
+        `Ödemeden bir saat sonra üyeliğin hâlâ açılmadıysa bize yaz: ${SUPPORT_EMAIL}`,
     ],
   },
   {
     title: "İletişim",
-    items: [`E-posta: ${SUPPORT_EMAIL}`, `Sosyal medya: ${SOCIAL_MEDIA}`],
+    items: [
+      SUPPORT_EMAIL && `E-posta: ${SUPPORT_EMAIL}`,
+      SOCIAL_MEDIA && `Sosyal medya: ${SOCIAL_MEDIA}`,
+    ],
   },
 ];
+
+// Leaves out the hidden rules, and a section when nothing is left in it.
+export const allRules = sections
+  .map(({ title, items }) => ({ title, items: items.filter(Boolean) }))
+  .filter(({ items }) => items.length > 0);

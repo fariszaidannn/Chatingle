@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Column } from "@/components/column";
@@ -7,10 +7,10 @@ import { Notice } from "@/components/notice";
 import { PillButton } from "@/components/pill-button";
 import { RulesDialog } from "@/components/rules-dialog";
 import { ScreenHeader } from "@/components/screen-header";
+import { StudentOnly } from "@/components/student-only";
 import { mainRules } from "@/data/rules";
-import { universityLogos } from "@/data/university-logos";
+import { useAccount } from "@/hooks/use-account";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { acceptRules } from "@/lib/rules-consent";
 import { colors, fonts } from "@/theme";
 
 const BAD_MESSAGES = [
@@ -20,28 +20,29 @@ const BAD_MESSAGES = [
 ];
 
 export default function Rules() {
+  return <StudentOnly>{() => <RulesPage />}</StudentOnly>;
+}
+
+function RulesPage() {
   usePageTitle("Sohbetten önce | Chatingle");
-  const { university } = useLocalSearchParams<{ university?: string }>();
+  const { acceptRules } = useAccount();
   const router = useRouter();
   const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  // The link can be opened without a university, or with a wrong one.
-  if (!university || !(university in universityLogos)) return <Redirect href="/universities" />;
-
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/universities");
-  }
-
-  function accept() {
-    acceptRules();
+  async function accept() {
+    setSaving(true);
+    const saved = await acceptRules();
+    setSaving(false);
+    setFailed(!saved);
     // "replace" takes the rules out of the history, so going back from the chat skips them.
-    router.replace({ pathname: "/chat", params: { university } });
+    if (saved) router.replace("/chat");
   }
 
   return (
     <Column>
-      <ScreenHeader title="Sohbetten önce" onBack={goBack} />
+      <ScreenHeader title="Sohbetten önce" onBack={() => router.dismissTo("/")} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.example}>
           <DottedBackground />
@@ -72,7 +73,12 @@ export default function Rules() {
       </ScrollView>
 
       <View style={styles.accept}>
-        <PillButton label="Kabul ediyorum" onPress={accept} />
+        {failed ? (
+          <Text accessibilityLiveRegion="polite" style={styles.failed}>
+            Kaydedilemedi. İnternetini kontrol edip tekrar dene.
+          </Text>
+        ) : null}
+        <PillButton label="Kabul ediyorum" disabled={saving} onPress={accept} />
       </View>
 
       <RulesDialog visible={reading} onClose={() => setReading(false)} />
@@ -115,5 +121,6 @@ const styles = StyleSheet.create({
   detail: { ...fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted },
   storage: { paddingTop: 14 },
   link: { ...fonts.medium, color: colors.accent },
-  accept: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
+  accept: { gap: 12, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
+  failed: { ...fonts.regular, fontSize: 14, lineHeight: 20, color: colors.danger, textAlign: "center" },
 });

@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Column } from "@/components/column";
@@ -6,8 +6,8 @@ import { SearchIcon } from "@/components/icons";
 import { ScreenHeader } from "@/components/screen-header";
 import { UniversityRow } from "@/components/university-row";
 import universities from "@/data/universities.json";
+import { useAccount } from "@/hooks/use-account";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { hasAcceptedRules } from "@/lib/rules-consent";
 import { colors, fonts } from "@/theme";
 
 // Splits text into words without Turkish letters, so "istanbul" finds "İstanbul".
@@ -29,7 +29,11 @@ const searchable = universities.map((university) => ({
 export default function Universities() {
   usePageTitle("Üniversiteni seç | Chatingle");
   const router = useRouter();
+  const { profile } = useAccount();
   const [search, setSearch] = useState("");
+
+  // The university of a signed-in student is already known. This is where "back" leads from the chat.
+  if (profile) return <Redirect href="/" />;
 
   const typed = toWords(search);
   const results = searchable.filter((university) =>
@@ -70,10 +74,7 @@ export default function Universities() {
             name={item.name}
             city={item.city}
             onPress={() =>
-              router.navigate({
-                pathname: hasAcceptedRules() ? "/chat" : "/rules",
-                params: { university: item.name },
-              })
+              router.navigate({ pathname: "/sign-in", params: { university: item.name } })
             }
           />
         )}

@@ -5,6 +5,7 @@ import { FlagIcon, WaveIcon } from "@/components/icons";
 import { TurningLogo } from "@/components/turning-logo";
 import universities from "@/data/universities.json";
 import type { University } from "@/lib/demo-partner";
+import { inCity } from "@/lib/in-city";
 import { shuffle } from "@/lib/shuffle";
 import { CHAT_WIDTH, colors, fonts, HEADER_HEIGHT } from "@/theme";
 
@@ -37,7 +38,7 @@ export function ChatHeader({ partner, status, canWave, onWave, canReport, onRepo
         {partner ? (
           <View accessibilityLiveRegion="polite" style={styles.details}>
             <Text style={[styles.detail, status !== "ayrıldı" && styles.online]}>{status}</Text>
-            <Text style={styles.detail}>{partner.city}</Text>
+            <Text style={styles.detail}>{inCity(partner.city)} öğrenci</Text>
           </View>
         ) : null}
       </View>
