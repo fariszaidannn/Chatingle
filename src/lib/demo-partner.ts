@@ -1,8 +1,6 @@
-// There is no server yet, so this file plays the other student.
-// When real matching is added, only this file and use-chat-room.ts need to change.
+// Plays the other student in the practice chat, for somebody who is alone on Chatingle right now.
 import universities from "@/data/universities.json";
-
-export type University = (typeof universities)[number];
+import type { Partner } from "@/lib/room";
 
 export const SEARCH_MS = 2800;
 export const LEAVE_MS = 2200;
@@ -32,7 +30,7 @@ export function pickScript(): string[] {
 }
 
 // A random university that is not the user's own.
-export function pickPartner(ownUniversity: string): University {
+export function pickPartner(ownUniversity: string): Partner {
   const others = universities.filter((university) => university.name !== ownUniversity);
   return others[Math.floor(Math.random() * others.length)];
 }

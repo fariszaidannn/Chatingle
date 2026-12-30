@@ -4,14 +4,14 @@ import { IconButton } from "@/components/icon-button";
 import { FlagIcon, WaveIcon } from "@/components/icons";
 import { TurningLogo } from "@/components/turning-logo";
 import universities from "@/data/universities.json";
-import type { University } from "@/lib/demo-partner";
 import { inCity } from "@/lib/in-city";
+import type { Partner } from "@/lib/room";
 import { shuffle } from "@/lib/shuffle";
 import { CHAT_WIDTH, colors, fonts, HEADER_HEIGHT } from "@/theme";
 
 type Props = {
-  partner: University | null; // null while searching
-  status: "çevrimiçi" | "yazıyor…" | "ayrıldı";
+  partner: Partner | null; // null while searching
+  status: "bağlanıyor…" | "çevrimiçi" | "yazıyor…" | "çevrimdışı" | "ayrıldı";
   canWave: boolean;
   onWave: () => void;
   canReport: boolean;
@@ -23,6 +23,7 @@ const LONG_NAME = 26; // longer names are written smaller, on two lines
 export function ChatHeader({ partner, status, canWave, onWave, canReport, onReport }: Props) {
   const passing = usePassingUniversity(partner === null);
   const long = partner !== null && partner.name.length > LONG_NAME;
+  const here = status === "çevrimiçi" || status === "yazıyor…";
 
   return (
     <View style={styles.header}>
@@ -37,7 +38,7 @@ export function ChatHeader({ partner, status, canWave, onWave, canReport, onRepo
         </Text>
         {partner ? (
           <View accessibilityLiveRegion="polite" style={styles.details}>
-            <Text style={[styles.detail, status !== "ayrıldı" && styles.online]}>{status}</Text>
+            <Text style={[styles.detail, here && styles.online]}>{status}</Text>
             <Text style={styles.detail}>{inCity(partner.city)} öğrenci</Text>
           </View>
         ) : null}

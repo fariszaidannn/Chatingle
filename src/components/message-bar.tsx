@@ -22,12 +22,13 @@ type Props = {
   reply: { author: string; text: string } | null; // the message being answered
   onCancelReply: () => void;
   shortcuts: boolean; // off while a dialog is open, because Escape closes the dialog
-  onSend: (text: string) => void;
+  onType: () => void;
+  onSend: (text: string) => Promise<boolean>; // false when the message was not sent
   onSkip: () => void;
 };
 
 export function MessageBar(props: Props) {
-  const { status, input, reply, onCancelReply, shortcuts, onSend, onSkip } = props;
+  const { status, input, reply, onCancelReply, shortcuts, onType, onSend, onSkip } = props;
   const { width } = useWindowDimensions();
   const wide = width >= 640;
   const [text, setText] = useState("");
@@ -38,11 +39,18 @@ export function MessageBar(props: Props) {
   const canSend = open && text.trim() !== "";
   const asking = confirming && open;
 
-  function send() {
+  function change(value: string) {
+    setText(value);
+    onType();
+  }
+
+  async function send() {
     if (!canSend) return;
-    onSend(text.trim());
+    const message = text.trim();
     setText("");
     input.current?.focus();
+    // A message that was not sent comes back, unless the next one is already being written.
+    if (!(await onSend(message))) setText((current) => current || message);
   }
 
   function pressSkip() {
@@ -110,7 +118,7 @@ export function MessageBar(props: Props) {
         <TextInput
           ref={input}
           value={text}
-          onChangeText={setText}
+          onChangeText={change}
           onSubmitEditing={send}
           submitBehavior="submit"
           returnKeyType="send"

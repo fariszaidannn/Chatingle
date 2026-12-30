@@ -11,29 +11,45 @@ import { PillButton } from "@/components/pill-button";
 import { ReportDialog } from "@/components/report-dialog";
 import { RulesDialog } from "@/components/rules-dialog";
 import { StudentOnly } from "@/components/student-only";
-import { type Message, useChatRoom } from "@/hooks/use-chat-room";
+import type { Profile } from "@/hooks/use-account";
+import { useChatRoom } from "@/hooks/use-chat-room";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { usePracticeRoom } from "@/hooks/use-practice-room";
+import type { Message, Room } from "@/lib/room";
 import { CHAT_WIDTH, colors, fonts } from "@/theme";
 
 export default function Chat() {
+  const [practice, setPractice] = useState(false);
+
   return (
     <StudentOnly>
-      {(profile) =>
-        profile.acceptedRules ? (
-          <ChatRoom university={profile.name} />
-        ) : (
-          <Redirect href="/rules" />
-        )
-      }
+      {(profile) => {
+        if (!profile.acceptedRules) return <Redirect href="/rules" />;
+        const Chosen = practice ? PracticeChat : RealChat;
+        return <Chosen profile={profile} onSwitch={() => setPractice(!practice)} />;
+      }}
     </StudentOnly>
   );
 }
 
-function ChatRoom({ university }: { university: string }) {
+type ChatProps = { profile: Profile; onSwitch: () => void }; // between the real and the practice chat
+
+function RealChat({ profile, onSwitch }: ChatProps) {
+  const room = useChatRoom(profile.id);
+  return <ChatRoom room={room} university={profile.name} practice={false} onSwitch={onSwitch} />;
+}
+
+function PracticeChat({ profile, onSwitch }: ChatProps) {
+  const room = usePracticeRoom(profile.name);
+  return <ChatRoom room={room} university={profile.name} practice onSwitch={onSwitch} />;
+}
+
+type RoomProps = { room: Room; university: string; practice: boolean; onSwitch: () => void };
+
+function ChatRoom({ room, university, practice, onSwitch }: RoomProps) {
   usePageTitle("Sohbet | Chatingle");
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const room = useChatRoom(university);
   const list = useRef<FlatList<Message>>(null);
   const contentHeight = useRef(0);
   const atEnd = useRef(true);
@@ -43,8 +59,15 @@ function ChatRoom({ university }: { university: string }) {
 
   const finished = room.status === "ended" || room.status === "reported";
 
+  function partnerStatus() {
+    if (finished) return "ayrıldı";
+    if (room.typing) return "yazıyor…";
+    if (room.online === null) return "bağlanıyor…";
+    return room.online ? "çevrimiçi" : "çevrimdışı";
+  }
+
   function quoteOf(id: number | undefined) {
-    const message = id === undefined ? undefined : room.messages[id];
+    const message = room.messages.find((sent) => sent.id === id);
     if (!message) return undefined;
     return { author: message.mine ? "Sen" : (room.partner?.name ?? ""), text: message.text };
   }
@@ -54,9 +77,11 @@ function ChatRoom({ university }: { university: string }) {
     input.current?.focus();
   }
 
-  function send(text: string) {
-    room.send(text, replyTo);
+  async function send(text: string) {
     setReplyTo(undefined);
+    const sent = await room.send(text, replyTo);
+    if (!sent) setReplyTo(replyTo);
+    return sent;
   }
 
   function skip() {
@@ -79,7 +104,7 @@ function ChatRoom({ university }: { university: string }) {
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <ChatHeader
           partner={room.partner}
-          status={finished ? "ayrıldı" : room.typing ? "yazıyor…" : "çevrimiçi"}
+          status={partnerStatus()}
           canWave={room.status === "open" && !room.messages.some((message) => message.mine)}
           onWave={() => send("Selam!")}
           canReport={room.status === "open" || room.status === "ended"}
@@ -91,9 +116,14 @@ function ChatRoom({ university }: { university: string }) {
           {room.status === "searching" ? (
             <View style={styles.searching}>
               <Text accessibilityLiveRegion="polite" style={styles.searchingText}>
-                Başka bir üniversiteden{"\n"}biri aranıyor.
+                {room.problem ?? "Başka bir üniversiteden\nbiri aranıyor."}
               </Text>
               <PillButton compact kind="quiet" label="Aramayı durdur" onPress={() => router.dismissTo("/")} />
+              {practice ? null : (
+                <Text accessibilityRole="button" onPress={onSwitch} style={styles.practice}>
+                  Kimse yoksa örnek sohbeti dene
+                </Text>
+              )}
             </View>
           ) : (
             <FlatList
@@ -105,7 +135,7 @@ function ChatRoom({ university }: { university: string }) {
                   text={item.text}
                   time={item.time}
                   mine={item.mine}
-                  read={item.id < room.seen}
+                  read={item.id <= room.seen}
                   first={room.messages[index - 1]?.mine !== item.mine}
                   quote={quoteOf(item.replyTo)}
                   canReply={room.status === "open"}
@@ -126,8 +156,15 @@ function ChatRoom({ university }: { university: string }) {
                   </Notice>
                   <Notice>
                     <Text style={styles.ownUniversity}>{university}</Text> öğrencisi olarak bağlandın.
-                    Bu bir deneme sohbeti, yanıtlar örnek.
                   </Notice>
+                  {practice ? (
+                    <Notice>
+                      Bu bir örnek sohbet. Karşında gerçek biri yok, yazdıkların kaydedilmez.{" "}
+                      <Text accessibilityRole="button" onPress={onSwitch} style={styles.link}>
+                        Gerçek birini ara
+                      </Text>
+                    </Notice>
+                  ) : null}
                 </View>
               }
               ListHeaderComponentStyle={styles.top}
@@ -163,12 +200,19 @@ function ChatRoom({ university }: { university: string }) {
           )}
         </View>
 
+        {room.problem && room.status !== "searching" ? (
+          <Text accessibilityLiveRegion="polite" style={styles.problem}>
+            {room.problem}
+          </Text>
+        ) : null}
+
         <MessageBar
           status={room.status}
           shortcuts={dialog === null}
           input={input}
           reply={(room.status === "open" && quoteOf(replyTo)) || null}
           onCancelReply={() => setReplyTo(undefined)}
+          onType={room.type}
           onSend={send}
           onSkip={skip}
         />
@@ -193,6 +237,16 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 25,
     color: colors.muted,
+    textAlign: "center",
+  },
+  practice: { ...fonts.medium, padding: 10, fontSize: 15, lineHeight: 22, color: colors.accent },
+  problem: {
+    ...fonts.regular,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.danger,
     textAlign: "center",
   },
   messages: {

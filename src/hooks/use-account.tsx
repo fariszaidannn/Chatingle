@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import { supabase } from "@/lib/supabase";
 
 // The student's main profile. The database writes it after the email address has been proved.
-export type Profile = { name: string; city: string; acceptedRules: boolean };
+export type Profile = { id: string; name: string; city: string; acceptedRules: boolean };
 
 type Account = {
   loading: boolean; // still finding out whether somebody is signed in
@@ -58,7 +58,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         supabase.auth.signOut({ scope: "local" });
       } else {
         setProblem(null);
-        setProfile({ ...data.universities, acceptedRules: data.rules_accepted_at !== null });
+        setProfile({ id, ...data.universities, acceptedRules: data.rules_accepted_at !== null });
       }
     }
 
