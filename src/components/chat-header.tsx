@@ -39,7 +39,9 @@ export function ChatHeader({ partner, status, canWave, onWave, canReport, onRepo
         {partner ? (
           <View accessibilityLiveRegion="polite" style={styles.details}>
             <Text style={[styles.detail, here && styles.online]}>{status}</Text>
-            <Text style={styles.detail}>{inCity(partner.city)} öğrenci</Text>
+            <Text numberOfLines={1} style={[styles.detail, styles.city]}>
+              {inCity(partner.city)} öğrenci
+            </Text>
           </View>
         ) : null}
       </View>
@@ -83,5 +85,6 @@ const styles = StyleSheet.create({
   longName: { fontSize: 15, lineHeight: 18 },
   details: { flexDirection: "row", gap: 8 },
   detail: { ...fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted },
+  city: { flexShrink: 1 }, // on a narrow phone the end of the city is cut off, not the header
   online: { color: colors.online },
 });

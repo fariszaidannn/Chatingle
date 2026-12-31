@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, fonts } from "@/theme";
 
 type Props = { disabled: boolean; onPress: () => void };
@@ -19,12 +19,9 @@ export function GoogleButton({ disabled, onPress }: Props) {
         disabled && styles.disabled,
       ]}
     >
-      <Image
-        source={require("@/assets/images/google-g.png")}
-        accessible={false}
-        alt=""
-        style={styles.logo}
-      />
+      <View aria-hidden>
+        <Image source={require("@/assets/images/google-g.png")} style={styles.logo} />
+      </View>
       <Text style={styles.label}>Google ile giriş yap</Text>
     </Pressable>
   );
