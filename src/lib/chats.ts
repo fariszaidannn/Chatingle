@@ -1,5 +1,5 @@
 // Everything the chat asks the database. The rules behind these calls, like who may read a message,
-// are in supabase/migrations/20261230120000_chats.sql.
+// are in supabase/migrations.
 import type { Partner } from "@/lib/room";
 import { supabase } from "@/lib/supabase";
 
@@ -39,22 +39,33 @@ export async function findChat(me: string): Promise<{ chat: Chat | null; failed:
 
 // The messages so far, and whether the chat is over. Null when it could not be loaded.
 export async function loadChat(chatId: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("chats")
     .select(`ended_at, messages(${MESSAGE})`)
     .eq("id", chatId)
-    .single<{ ended_at: string | null; messages: MessageRow[] }>();
-  return data;
+    .maybeSingle<{ ended_at: string | null; messages: MessageRow[] }>();
+  if (error) return null;
+  // A chat disappears when one of the two students deletes their account.
+  if (!data) return { over: true, messages: [] };
+  return { over: data.ended_at !== null, messages: data.messages };
 }
 
-// Returns the message as the database saved it, or null when it was not saved.
+// Returns the message as the database saved it. When it was not saved, "row" is null, and "tooFast"
+// tells whether that is because of the limit on the sending speed.
 export async function sendMessage(chatId: string, text: string, replyTo?: number) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("messages")
     .insert({ chat_id: chatId, text, reply_to: replyTo })
     .select(MESSAGE)
     .single<MessageRow>();
-  return data;
+  return { row: data, tooFast: error?.code === "CH002" };
+}
+
+// Tells the database that this app still shows the chat. The answer is whether the chat is still
+// open, or null when the database could not be reached.
+export async function stillHere(chatId: string): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc("still_here", { chat: chatId });
+  return error ? null : data;
 }
 
 // Ends the open chat, or stops the search. False when the database could not be reached.

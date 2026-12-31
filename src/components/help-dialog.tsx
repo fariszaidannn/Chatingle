@@ -7,7 +7,7 @@ const STEPS = [
     action: "Üniversiteni seç ve giriş yap.",
     detail: "Karşındaki yalnızca üniversiteni ve şehrini görür.",
   },
-  { action: "Eşleş ve yazmaya başla.", detail: "Eşleştiğin kişi başka üniversiteden." },
+  { action: "Eşleş ve yazmaya başla.", detail: "Önce başka üniversitelerden biri aranır." },
   { action: "Geçmek için Skip’e iki kez bas.", detail: "Rahatsız olursan bayrağa bas." },
 ];
 

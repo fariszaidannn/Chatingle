@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 import {
   type Chat,
   findChat,
@@ -8,21 +9,26 @@ import {
   type MessageRow,
   reportChat,
   sendMessage,
+  stillHere,
 } from "@/lib/chats";
 import { clock, type Message, type Room } from "@/lib/room";
 import { supabase } from "@/lib/supabase";
 
 // Keep this well under 10 seconds: after that, find_chat thinks this student has closed the app.
 const SEARCH_EVERY_MS = 3000;
+// find_chat and still_here end a chat when one of the students has been silent for 2 minutes.
+const STAY_EVERY_MS = 30000;
 const TYPING_MS = 3000; // how long "yazıyor…" stays after the last key
+const SIGNAL_EVERY_MS = 2000; // the shortest time between two signals
 
 const OFFLINE = "Bağlantı kurulamadı. Yeniden deneniyor…";
 const NOT_SENT = "Mesajın gönderilemedi. İnternetini kontrol edip tekrar dene.";
+const TOO_FAST = "Çok hızlı yazıyorsun. Birkaç saniye bekleyip tekrar gönder.";
 const NOT_LEFT = "Sohbetten çıkılamadı. İnternetini kontrol edip tekrar dene.";
 const NOT_REPORTED = "Şikâyetin kaydedilemedi. İnternetini kontrol edip tekrar dene.";
 
-// What each student shares with the other one while both are connected.
-type Presence = { seen: number; typing: boolean };
+// What each student tells the other one while both are connected. It is not saved anywhere.
+type Signal = { seen: number; typing: boolean };
 
 type State = Pick<Room, "status" | "online" | "typing" | "seen" | "messages"> & {
   chat: Chat | null;
@@ -61,9 +67,11 @@ export function useChatRoom(me: string): Room {
   const [state, setState] = useState(emptyState);
   const [typing, setTyping] = useState(false); // whether I am writing
   const [problem, setProblem] = useState<string | null>(null);
-  const [connections, setConnections] = useState(0); // goes up each time Realtime (re)connects
+  const [greetings, setGreetings] = useState(0); // goes up each time one of the two (re)connects
   const channel = useRef<RealtimeChannel | null>(null); // null while not connected
+  const signalledAt = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const sending = useRef<Promise<unknown>>(Promise.resolve()); // ends when the last message is saved
 
   const { status, chat, messages } = state;
   const searching = status === "searching";
@@ -99,8 +107,12 @@ export function useChatRoom(me: string): Room {
       setState((current) => (current.chat === chat ? change(current) : current));
 
     const live = supabase.channel(`chat:${chat.id}`, {
-      // "wait" connects only when new messages are really coming in, so none is missed in between.
-      config: { presence: { key: me }, postgres_changes_options: { wait: true } },
+      config: {
+        private: true, // the database decides who may join: only the two students
+        presence: { key: me },
+        // Connects only when new messages are really coming in, so none is missed in between.
+        postgres_changes_options: { wait: true },
+      },
     });
 
     // Also runs after a lost connection, and brings the messages that were written meanwhile.
@@ -109,7 +121,7 @@ export function useChatRoom(me: string): Room {
       if (!saved) return setProblem(OFFLINE);
       update((current) => {
         const next = { ...current, messages: withRows(current.messages, saved.messages, me) };
-        return saved.ended_at ? ended(next) : next;
+        return saved.over ? ended(next) : next;
       });
     }
 
@@ -118,29 +130,46 @@ export function useChatRoom(me: string): Room {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `chat_id=eq.${chat.id}` },
         ({ new: row }) =>
-          update((current) => ({ ...current, messages: withRows(current.messages, [row], me) }))
+          update((current) => ({
+            ...current,
+            messages: withRows(current.messages, [row], me),
+            // The message is what the partner was writing.
+            typing: row.sender === me && current.typing,
+          }))
       )
       .on<{ ended_at: string | null }>(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${chat.id}` },
         ({ new: row }) => row.ended_at && update(ended)
       )
-      .on("presence", { event: "sync" }, () => {
-        const partner = live.presenceState<Presence>()[chat.partnerId]?.at(-1);
+      .on<Signal>("broadcast", { event: "signal" }, ({ payload }) =>
         update((current) => ({
           ...current,
-          online: partner ? true : current.online === null ? null : false,
-          typing: partner?.typing ?? false,
-          seen: Math.max(current.seen, partner?.seen ?? 0),
+          typing: payload.typing,
+          seen: Math.max(current.seen, payload.seen),
+        }))
+      )
+      .on("presence", { event: "sync" }, () => {
+        const online = chat.partnerId in live.presenceState();
+        update((current) => ({
+          ...current,
+          online: online || (current.online === null ? null : false),
+          typing: online && current.typing,
         }));
+      })
+      .on("presence", { event: "join" }, ({ key }) => {
+        if (key === chat.partnerId) setGreetings((count) => count + 1);
       })
       .subscribe((result) => {
         if (result === "SUBSCRIBED") {
           channel.current = live;
-          setConnections((count) => count + 1);
+          // Presence allows only 5 calls in 30 seconds, so it says "I am here" and nothing else.
+          live.track({});
+          setGreetings((count) => count + 1);
           setProblem(null);
           catchUp(chat.id);
         } else if (result !== "CLOSED") {
+          channel.current = null;
           setProblem(OFFLINE); // Realtime tries again by itself
         }
       });
@@ -151,10 +180,43 @@ export function useChatRoom(me: string): Room {
     };
   }, [chat, me]);
 
-  // Tell the partner what I have read and whether I am writing.
+  // Tell the partner what I have read and whether I am writing. A change that comes too soon after
+  // the last signal waits, and when there are several, only the newest one is sent.
   useEffect(() => {
-    channel.current?.track({ seen: newest, typing } satisfies Presence);
-  }, [connections, newest, typing]);
+    // Never below 0: browsers turn a very negative time into a very long one.
+    const wait = Math.max(0, signalledAt.current + SIGNAL_EVERY_MS - Date.now());
+    const timer = setTimeout(() => {
+      if (!channel.current) return;
+      signalledAt.current = Date.now();
+      const payload: Signal = { seen: newest, typing };
+      channel.current.send({ type: "broadcast", event: "signal", payload });
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [greetings, newest, typing]);
+
+  // Tell the database that I am still here, and find out when the partner is not.
+  useEffect(() => {
+    if (status !== "open" || !chat) return;
+    const timer = setInterval(async () => {
+      if ((await stillHere(chat.id)) === false) {
+        setState((current) => (current.chat === chat ? ended(current) : current));
+      }
+    }, STAY_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [status, chat]);
+
+  // The browser knows at once when the connection is gone. Realtime needs half a minute.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const lost = () => setProblem(OFFLINE);
+    const back = () => channel.current && setProblem(null); // it was too short for Realtime to notice
+    window.addEventListener("offline", lost);
+    window.addEventListener("online", back);
+    return () => {
+      window.removeEventListener("offline", lost);
+      window.removeEventListener("online", back);
+    };
+  }, []);
 
   // Leaving the screen leaves the chat. Reloading the page does not run this, so it can go on.
   useEffect(
@@ -168,6 +230,19 @@ export function useChatRoom(me: string): Room {
   function stopTyping() {
     clearTimeout(typingTimer.current);
     setTyping(false);
+  }
+
+  async function deliver(text: string, replyTo?: number) {
+    if (!chat) return false;
+    const { row, tooFast } = await sendMessage(chat.id, text, replyTo);
+    setProblem(row ? null : tooFast ? TOO_FAST : NOT_SENT);
+    if (!row) return false;
+    setState((current) =>
+      current.chat === chat
+        ? { ...current, messages: withRows(current.messages, [row], me) }
+        : current
+    );
+    return true;
   }
 
   return {
@@ -185,18 +260,12 @@ export function useChatRoom(me: string): Room {
       typingTimer.current = setTimeout(() => setTyping(false), TYPING_MS);
     },
 
-    send: async (text, replyTo) => {
-      if (!chat) return false;
+    send: (text, replyTo) => {
       stopTyping();
-      const row = await sendMessage(chat.id, text, replyTo);
-      setProblem(row ? null : NOT_SENT);
-      if (!row) return false;
-      setState((current) =>
-        current.chat === chat
-          ? { ...current, messages: withRows(current.messages, [row], me) }
-          : current
-      );
-      return true;
+      // One after the other. Two messages on their way at once could arrive in the wrong order.
+      const sent = sending.current.then(() => deliver(text, replyTo));
+      sending.current = sent;
+      return sent;
     },
 
     skip: async () => {

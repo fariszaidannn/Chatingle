@@ -54,7 +54,7 @@ export default function Landing() {
               short && styles.shortDescription,
             ]}
           >
-            Başka bir üniversiteden biriyle{short ? " " : "\n"}tanış, sohbet et.
+            Türkiye’nin her yerinden{short ? " " : "\n"}öğrencilerle tanış, sohbet et.
           </Text>
           <PillButton
             label="Başla"

@@ -11,7 +11,7 @@ import { CHAT_WIDTH, colors, fonts, HEADER_HEIGHT } from "@/theme";
 
 type Props = {
   partner: Partner | null; // null while searching
-  status: "bağlanıyor…" | "çevrimiçi" | "yazıyor…" | "çevrimdışı" | "ayrıldı";
+  status: "bağlanıyor…" | "çevrimiçi" | "yazıyor…" | "çevrimdışı" | "bağlantısı koptu" | "ayrıldı";
   canWave: boolean;
   onWave: () => void;
   canReport: boolean;
