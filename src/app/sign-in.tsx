@@ -3,8 +3,8 @@ import { useState } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { CodeSignIn } from "@/components/code-sign-in";
 import { Column } from "@/components/column";
+import { GoogleButton } from "@/components/google-button";
 import { LogoDisc } from "@/components/logo-disc";
-import { PillButton } from "@/components/pill-button";
 import { ScreenHeader } from "@/components/screen-header";
 import { ScreenMessage } from "@/components/screen-message";
 import { universityLogos } from "@/data/university-logos";
@@ -74,11 +74,7 @@ function SignInTo({ university }: { university: string }) {
 
             {options.google ? (
               <>
-                <PillButton
-                  label="Google ile giriş yap"
-                  disabled={leaving}
-                  onPress={pressGoogle}
-                />
+                <GoogleButton disabled={leaving} onPress={pressGoogle} />
                 <View style={styles.or}>
                   <View style={styles.line} />
                   <Text style={styles.orText}>ya da</Text>

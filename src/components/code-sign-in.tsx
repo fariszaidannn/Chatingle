@@ -2,8 +2,13 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PillButton } from "@/components/pill-button";
 import { TextField } from "@/components/text-field";
+import { useCountdown } from "@/hooks/use-countdown";
+import { useLasting } from "@/hooks/use-lasting";
 import { belongsTo, checkCode, sendCode } from "@/lib/sign-in";
 import { colors, fonts } from "@/theme";
+
+const NEXT_CODE_SECONDS = 60; // Supabase refuses a second code to the same address before this
+const SLOW_MS = 4000;
 
 type Props = { emailEnding: string; domains: string[]; quiet: boolean };
 
@@ -15,6 +20,8 @@ export function CodeSignIn({ emailEnding, domains, quiet }: Props) {
   const [sentTo, setSentTo] = useState<string | null>(null); // null until a code has been sent
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nextCode = useCountdown();
+  const slow = useLasting(busy, SLOW_MS);
 
   async function send() {
     const address = email.trim().toLowerCase();
@@ -28,7 +35,10 @@ export function CodeSignIn({ emailEnding, domains, quiet }: Props) {
     const problem = await sendCode(address);
     setBusy(false);
     setError(problem);
-    if (!problem) setSentTo(address);
+    if (problem) return;
+    setSentTo(address);
+    setCode("");
+    nextCode.start(NEXT_CODE_SECONDS);
   }
 
   async function check(address: string) {
@@ -69,9 +79,12 @@ export function CodeSignIn({ emailEnding, domains, quiet }: Props) {
           disabled={busy}
           onPress={send}
         />
+        {slow ? <SlowNote /> : null}
       </View>
     );
   }
+
+  const canSendAgain = !busy && nextCode.seconds === 0;
 
   return (
     <View style={styles.form}>
@@ -93,9 +106,15 @@ export function CodeSignIn({ emailEnding, domains, quiet }: Props) {
         disabled={busy}
         onPress={() => check(sentTo)}
       />
+      {slow ? <SlowNote /> : null}
       <View style={styles.links}>
-        <Text accessibilityRole="button" onPress={busy ? undefined : send} style={styles.link}>
-          Yeni kod gönder
+        <Text
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canSendAgain }}
+          onPress={canSendAgain ? send : undefined}
+          style={[styles.link, !canSendAgain && styles.waiting]}
+        >
+          {nextCode.seconds > 0 ? `Yeni kod gönder (${nextCode.seconds} sn)` : "Yeni kod gönder"}
         </Text>
         <Text accessibilityRole="button" onPress={changeAddress} style={styles.link}>
           Adresi değiştir
@@ -105,8 +124,18 @@ export function CodeSignIn({ emailEnding, domains, quiet }: Props) {
   );
 }
 
+function SlowNote() {
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.slow}>
+      Biraz uzun sürüyor. Sayfayı kapatma, yanıt bekliyoruz.
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   form: { gap: 18 },
   links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 24 },
   link: { ...fonts.medium, paddingVertical: 10, fontSize: 15, lineHeight: 22, color: colors.accent },
+  waiting: { color: colors.muted },
+  slow: { ...fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: "center" },
 });

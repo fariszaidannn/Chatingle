@@ -51,13 +51,14 @@ export async function sendCode(email: string): Promise<Problem> {
 
 export async function checkCode(email: string, token: string): Promise<Problem> {
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-  return error && explain(error, "Kod yanlış ya da süresi dolmuş.");
+  return error && explain(error, "Kod yanlış ya da süresi dolmuş. Son gelen e-postadaki kodu yaz.");
 }
 
 function explain(error: AuthError, otherwise: string): string {
-  if (error.name === "AuthRetryableFetchError") {
-    return "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
-  }
   if (error.status === 429) return "Çok sık denedin. Bir dakika bekleyip tekrar dene.";
-  return otherwise;
+  if (error.name !== "AuthRetryableFetchError") return otherwise;
+  // Without a status there was no answer at all. With one, our server or its mail server is late.
+  return error.status
+    ? "Sunucumuz şu an yanıt vermiyor. Birkaç dakika sonra tekrar dene."
+    : "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
 }
