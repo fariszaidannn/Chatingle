@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Dialog } from "@/components/dialog";
+import { LegalLinks } from "@/components/legal-links";
 import { allRules } from "@/data/rules";
 import { colors, fonts } from "@/theme";
 
@@ -20,6 +21,7 @@ export function RulesDialog({ visible, onClose }: { visible: boolean; onClose: (
             ))}
           </View>
         ))}
+        <LegalLinks />
       </View>
     </Dialog>
   );

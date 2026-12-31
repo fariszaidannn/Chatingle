@@ -64,8 +64,8 @@ function RulesPage() {
         ))}
 
         <Text style={[styles.detail, styles.storage]}>
-          Sohbetleri 30 gün saklarız, şikâyet edilen veya işaretlenenleri daha uzun. Bunları bir
-          moderatör okuyabilir, yapay zekâ da inceleyebilir.{" "}
+          Sohbetleri en fazla 30 gün saklarız. Şikâyet edilen sohbetin kopyasını moderatör okur ve bu
+          kopya kararından sonra bir yıl kalır.{" "}
           <Text accessibilityRole="button" onPress={() => setReading(true)} style={styles.link}>
             Tüm kurallar
           </Text>

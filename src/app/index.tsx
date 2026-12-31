@@ -2,12 +2,14 @@ import { useIsFocused, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AccountPanel } from "@/components/account-panel";
+import { DeleteAccountDialog } from "@/components/delete-account-dialog";
 import { HelpDialog } from "@/components/help-dialog";
 import { IconButton } from "@/components/icon-button";
 import { BrandMark } from "@/components/icons";
+import { LegalLinks } from "@/components/legal-links";
 import { LogoWall } from "@/components/logo-wall";
 import { PillButton } from "@/components/pill-button";
-import { StudentCard } from "@/components/student-card";
 import { useAccount } from "@/hooks/use-account";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { colors, fonts, HEADER_HEIGHT } from "@/theme";
@@ -20,7 +22,7 @@ export default function Landing() {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [dialog, setDialog] = useState<"help" | "delete" | null>(null);
 
   // 33 on the small frame of Chatingle-UI.svg, larger when there is room.
   const short = height < 480; // a phone held sideways
@@ -31,14 +33,14 @@ export default function Landing() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <BrandMark />
-        <IconButton label="Nasıl kullanılır?" onPress={() => setHelpOpen(true)}>
+        <IconButton label="Nasıl kullanılır?" onPress={() => setDialog("help")}>
           <Text style={styles.helpMark}>?</Text>
         </IconButton>
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}>
         <View style={styles.above} />
-        <LogoWall running={focused && !helpOpen} />
+        <LogoWall running={focused && dialog === null} />
         <View style={styles.between} />
         <View style={styles.intro}>
           <Text
@@ -61,28 +63,22 @@ export default function Landing() {
             onPress={() => router.navigate(signedIn ? "/chat" : "/universities")}
           />
           {profile ? (
-            <View style={styles.account}>
-              <Text style={styles.accountText}>Karşındaki seni böyle görür:</Text>
-              <StudentCard name={profile.name} city={profile.city} />
-              {profile.moderator ? (
-                <Text
-                  accessibilityRole="button"
-                  onPress={() => router.navigate("/reports")}
-                  style={styles.link}
-                >
-                  Şikâyetler
-                </Text>
-              ) : null}
-              <Text accessibilityRole="button" onPress={signOut} style={styles.link}>
-                Çıkış yap
-              </Text>
-            </View>
+            <AccountPanel
+              profile={profile}
+              onReports={() => router.navigate("/reports")}
+              onSignOut={signOut}
+              onDelete={() => setDialog("delete")}
+            />
           ) : null}
+          <View style={styles.legal}>
+            <LegalLinks />
+          </View>
         </View>
         <View style={styles.below} />
       </ScrollView>
 
-      <HelpDialog visible={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog visible={dialog === "help"} onClose={() => setDialog(null)} />
+      <DeleteAccountDialog visible={dialog === "delete"} onClose={() => setDialog(null)} />
     </View>
   );
 }
@@ -114,21 +110,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   shortDescription: { marginTop: 2, marginBottom: 14 },
-  account: { alignItems: "center", marginTop: 28 },
-  accountText: {
-    ...fonts.regular,
-    marginBottom: 10,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.muted,
-  },
-  link: {
-    ...fonts.medium,
-    marginTop: 4,
-    padding: 10,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.accent,
-  },
+  legal: { marginTop: 16 },
   largeDescription: { marginBottom: 40, fontSize: 21, lineHeight: 30 },
 });

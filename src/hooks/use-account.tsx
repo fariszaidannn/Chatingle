@@ -18,6 +18,7 @@ type Account = {
   retry: () => void;
   acceptRules: () => Promise<boolean>; // false when it could not be saved
   signOut: () => void;
+  deleteAccount: () => Promise<boolean>; // false when it was not deleted
 };
 
 const AccountContext = createContext<Account | null>(null);
@@ -94,6 +95,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
+  // "local" signs out this device only, and works without a connection.
+  const signOut = () => supabase.auth.signOut({ scope: "local" });
+
+  async function deleteAccount() {
+    const { error } = await supabase.rpc("delete_account");
+    if (error) return false;
+    await signOut(); // forgets the session that is saved on this device
+    return true;
+  }
+
   const account: Account = {
     loading: userId === undefined || (userId !== null && !profile && !problem),
     profile,
@@ -103,8 +114,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setAttempt((count) => count + 1);
     },
     acceptRules,
-    // "local" signs out this device only, and works without a connection.
-    signOut: () => supabase.auth.signOut({ scope: "local" }),
+    signOut,
+    deleteAccount,
   };
 
   return <AccountContext value={account}>{children}</AccountContext>;

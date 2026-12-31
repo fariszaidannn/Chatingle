@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-
 import { CodeSignIn } from "@/components/code-sign-in";
 import { Column } from "@/components/column";
 import { GoogleButton } from "@/components/google-button";
+import { LegalLinks } from "@/components/legal-links";
 import { LogoDisc } from "@/components/logo-disc";
 import { ScreenHeader } from "@/components/screen-header";
 import { ScreenMessage } from "@/components/screen-message";
@@ -66,6 +67,18 @@ function SignInTo({ university }: { university: string }) {
               <Text style={styles.name}>{university}</Text>
             </View>
 
+            {/* Before anything is typed or sent, because the law asks for that. It informs, and it is not
+                a question: nobody has to agree to it. */}
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>
+                Üniversite e-posta adresini ve sohbetlerini Almanya’daki bir sunucuda saklarız. Karşındaki
+                yalnızca üniversiteni ve şehrini görür. Sohbetler en geç 30 gün sonra silinir, hesabını
+                istediğin zaman silebilirsin.
+              </Text>
+              <Text style={styles.noticeText}>Giriş yaparak aşağıdaki metinleri okuduğunu belirtirsin.</Text>
+              <LegalLinks />
+            </View>
+
             {warning ? (
               <Text accessibilityLiveRegion="polite" style={styles.warning}>
                 {warning}
@@ -88,10 +101,6 @@ function SignInTo({ university }: { university: string }) {
               domains={options.domains}
               quiet={options.google}
             />
-
-            <Text style={styles.privacy}>
-              Sohbet ettiğin kişi yalnızca üniversiteni ve şehrini görür, adresini görmez.
-            </Text>
           </ScrollView>
         </KeyboardAvoidingView>
       ) : failed ? (
@@ -124,12 +133,14 @@ const styles = StyleSheet.create({
   or: { flexDirection: "row", alignItems: "center", gap: 14 },
   line: { flex: 1, height: 1, backgroundColor: colors.line },
   orText: { ...fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
-  privacy: {
-    ...fonts.regular,
-    marginTop: 4,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.muted,
-    textAlign: "center",
+  notice: {
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 6,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 20,
   },
+  noticeText: { ...fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
 });

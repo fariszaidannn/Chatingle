@@ -1,7 +1,7 @@
-// Not decided yet. A rule that needs one of these stays hidden until it is written here.
+// Not decided yet. A rule that needs one of these stays hidden until it is written here. The support
+// address also belongs in public/gizlilik.html and public/kosullar.html.
 const SUPPORT_EMAIL: string = "";
 const SOCIAL_MEDIA: string = "";
-const PAYMENT_PROVIDER: string = "";
 
 // The three rules everybody has to accept before the first chat.
 export const mainRules = [
@@ -13,16 +13,18 @@ export const mainRules = [
   { rule: "Tehdit ve taciz yasak", detail: "Seni rahatsız eden olursa şikâyet et." },
 ];
 
+// Every sentence here describes something the app or the database really does. The times are in
+// supabase/migrations/20261231140000_privacy.sql.
 const sections = [
   {
     title: "Sohbet kuralları",
-    items: mainRules.map(({ rule, detail }) => `${rule}. ${detail}`),
+    items: [...mainRules.map(({ rule, detail }) => `${rule}. ${detail}`), "Spam ve reklam yasak."],
   },
   {
     title: "Kuralı bozarsan",
     items: [
-      "Moderatör sohbeti inceler, seni uyarabilir veya yasaklayabilir.",
-      "Bir hafta içinde birden fazla kişi seni şikâyet ederse inceleme bitene kadar sohbete giremezsin.",
+      "Moderatör şikâyet edilen sohbetin kopyasını inceler. Seni uyarabilir ya da en fazla 30 gün yasaklayabilir.",
+      "Bir hafta içinde birden fazla kişi seni şikâyet ederse moderatör karar verene kadar yeni sohbete başlayamazsın.",
       SUPPORT_EMAIL &&
         `Yanlışlıkla yasaklandığını düşünüyorsan kanıtınla birlikte bize yaz: ${SUPPORT_EMAIL}`,
     ],
@@ -30,35 +32,32 @@ const sections = [
   {
     title: "Kimler katılabilir",
     items: [
-      "Desteklenen bir üniversiteden e-posta adresi olan herkes.",
+      "Listedeki bir üniversiteden e-posta adresi olan herkes.",
       "Hesabında yapılan her şeyden sen sorumlusun. Hesabını kimseyle paylaşma.",
     ],
   },
   {
     title: "Neleri saklıyoruz",
     items: [
-      "Üniversite e-posta adresini.",
-      "Geçiş anahtarı (passkey) oluşturursan cihazına bağlı açık anahtarı. Yüzün ve parmak izin cihazından çıkmaz.",
-      "Sohbetleri 30 gün. Şikâyet edilen veya işaretlenen sohbetler daha uzun kalabilir, moderatör kararından sonra en fazla bir yıl.",
-      "Şikâyetleri ve uyarıları bir yıl, yasakları sürdükleri kadar.",
+      "Üniversite e-posta adresini ve üniversiteni, hesabını silene kadar.",
+      "Google ile girersen Google’ın gönderdiği adını ve profil fotoğrafının adresini de. Bunları kimseye göstermeyiz.",
+      "Sohbetleri en fazla 30 gün.",
+      "Şikâyetleri ve şikâyet edilen sohbetlerin kopyasını, moderatörün kararından sonra bir yıl.",
     ],
   },
   {
     title: "Bilgilerini kim görebilir",
     items: [
-      "Sohbet ettiğin kişi yalnızca üniversiteni görür.",
-      "Moderatör, şikâyet edilen veya işaretlenen sohbetleri ve ilgili e-posta adreslerini görebilir. Her erişim kayda geçer.",
-      "Yapay zekâ bu sohbetlerin incelenmesine yardım edebilir. Ad ve e-posta görmez, kararı da o vermez.",
+      "Sohbet ettiğin kişi yalnızca üniversiteni ve şehrini görür.",
+      "Moderatör yalnızca şikâyet edilen sohbetlerin kopyasını okur, e-posta adreslerini görmez. Açtığı her şikâyet kayda geçer.",
+      "Projenin sahibi veritabanını yönettiği için teknik olarak bütün kayıtlara erişebilir.",
     ],
   },
   {
-    title: "Premium üyelik",
+    title: "Ayrılmak istersen",
     items: [
-      "Bir kez ödersin, otomatik yenilenmez.",
-      PAYMENT_PROVIDER &&
-        `Ödemeyi alan kuruluş üniversite e-posta adresini de görür: ${PAYMENT_PROVIDER}`,
-      SUPPORT_EMAIL &&
-        `Ödemeden bir saat sonra üyeliğin hâlâ açılmadıysa bize yaz: ${SUPPORT_EMAIL}`,
+      "Ana sayfadaki “Hesabımı sil” girişini, profilini ve sohbetlerini hemen siler.",
+      "Şikâyet edilen sohbetlerin kopyası, süresi dolana kadar kalır.",
     ],
   },
   {
