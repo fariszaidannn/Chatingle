@@ -2,18 +2,16 @@ import { StyleSheet, Text, View } from "react-native";
 import { PillButton } from "@/components/pill-button";
 import { colors, fonts } from "@/theme";
 
-type Props = { text: string; onRetry?: () => void };
+type Props = { text: string; action?: string; onPress?: () => void };
 
 // Fills a screen that has nothing else to show: it is loading, or something went wrong.
-export function ScreenMessage({ text, onRetry }: Props) {
+export function ScreenMessage({ text, action = "Tekrar dene", onPress }: Props) {
   return (
     <View style={styles.message}>
       <Text accessibilityLiveRegion="polite" style={styles.text}>
         {text}
       </Text>
-      {onRetry ? (
-        <PillButton compact kind="quiet" label="Tekrar dene" onPress={onRetry} />
-      ) : null}
+      {onPress ? <PillButton compact kind="quiet" label={action} onPress={onPress} /> : null}
     </View>
   );
 }

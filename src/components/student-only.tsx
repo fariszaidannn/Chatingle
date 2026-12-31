@@ -8,7 +8,7 @@ export function StudentOnly({ children }: { children: (profile: Profile) => Reac
   const { loading, problem, profile, retry } = useAccount();
 
   if (loading) return <ScreenMessage text="Yükleniyor…" />;
-  if (problem === "offline") return <ScreenMessage text="Profilin yüklenemedi." onRetry={retry} />;
+  if (problem === "offline") return <ScreenMessage text="Profilin yüklenemedi." onPress={retry} />;
   if (!profile) return <Redirect href="/universities" />;
   return children(profile);
 }

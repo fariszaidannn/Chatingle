@@ -50,7 +50,7 @@ function SignInTo({ university }: { university: string }) {
 
   if (account.loading) return <ScreenMessage text="Giriş yapılıyor…" />;
   if (account.problem === "offline") {
-    return <ScreenMessage text="Profilin yüklenemedi." onRetry={account.retry} />;
+    return <ScreenMessage text="Profilin yüklenemedi." onPress={account.retry} />;
   }
 
   const warning = googleError ?? (account.problem === "notStudent" ? NOT_STUDENT : null);
@@ -95,7 +95,7 @@ function SignInTo({ university }: { university: string }) {
           </ScrollView>
         </KeyboardAvoidingView>
       ) : failed ? (
-        <ScreenMessage text="Giriş seçenekleri yüklenemedi." onRetry={retry} />
+        <ScreenMessage text="Giriş seçenekleri yüklenemedi." onPress={retry} />
       ) : (
         <ScreenMessage text="Yükleniyor…" />
       )}

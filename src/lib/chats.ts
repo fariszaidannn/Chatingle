@@ -1,9 +1,13 @@
 // Everything the chat asks the database. The rules behind these calls, like who may read a message,
 // are in supabase/migrations.
+import type { ReportReason } from "@/data/report-reasons";
 import type { Partner } from "@/lib/room";
 import { supabase } from "@/lib/supabase";
 
 export type Chat = { id: string; partnerId: string; partner: Partner };
+
+// Why the database refuses to look for somebody. Only a ban has an end.
+export type Pause = { kind: "review" | "warning" | "ban"; endsAt: string };
 
 export type MessageRow = {
   id: number;
@@ -15,11 +19,17 @@ export type MessageRow = {
 
 const MESSAGE = "id, sender, text, reply_to, created_at";
 
-// Asks once for somebody to chat with. "chat" is null when nobody is free yet.
-export async function findChat(me: string): Promise<{ chat: Chat | null; failed: boolean }> {
+type Found = { chat?: Chat; pause?: Pause; failed?: boolean };
+
+// Asks once for somebody to chat with. The answer is empty when nobody is free yet.
+export async function findChat(me: string): Promise<Found> {
   const found = await supabase.rpc("find_chat");
-  if (found.error) return { chat: null, failed: true };
-  if (!found.data) return { chat: null, failed: false };
+  if (found.error?.code === "CH001") {
+    const { message, details } = found.error;
+    return { pause: { kind: message as Pause["kind"], endsAt: details } };
+  }
+  if (found.error) return { failed: true };
+  if (!found.data) return {};
 
   const id: string = found.data;
   const students = await supabase
@@ -27,14 +37,14 @@ export async function findChat(me: string): Promise<{ chat: Chat | null; failed:
     .select("student_a, student_b")
     .eq("id", id)
     .single<{ student_a: string; student_b: string }>();
-  if (students.error) return { chat: null, failed: true };
+  if (students.error) return { failed: true };
 
   const { student_a, student_b } = students.data;
   const partnerId = student_a === me ? student_b : student_a;
   const partner = await supabase.rpc("chat_profile", { student: partnerId }).single<Partner>();
-  if (partner.error) return { chat: null, failed: true };
+  if (partner.error) return { failed: true };
 
-  return { chat: { id, partnerId, partner: partner.data }, failed: false };
+  return { chat: { id, partnerId, partner: partner.data } };
 }
 
 // The messages so far, and whether the chat is over. Null when it could not be loaded.
@@ -74,8 +84,14 @@ export async function leaveChat(): Promise<boolean> {
   return !error;
 }
 
-export async function reportChat(chatId: string): Promise<boolean> {
-  const { error } = await supabase.from("reports").insert({ chat_id: chatId });
-  // 23505: this student already reported this chat, so there is nothing left to save.
-  return !error || error.code === "23505";
+// Sends a copy of the chat to the moderator and ends the chat. False when it was not saved.
+export async function reportChat(chatId: string, reason: ReportReason, note: string) {
+  const { error } = await supabase.rpc("report_chat", { chat: chatId, reason, note });
+  return !error;
+}
+
+// Says that the student has read the warning of the moderator. False when it was not saved.
+export async function acceptWarning(): Promise<boolean> {
+  const { error } = await supabase.rpc("accept_warning");
+  return !error;
 }

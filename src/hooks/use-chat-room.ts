@@ -2,11 +2,13 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import {
+  acceptWarning,
   type Chat,
   findChat,
   leaveChat,
   loadChat,
   type MessageRow,
+  type Pause,
   reportChat,
   sendMessage,
   stillHere,
@@ -25,7 +27,7 @@ const OFFLINE = "Bağlantı kurulamadı. Yeniden deneniyor…";
 const NOT_SENT = "Mesajın gönderilemedi. İnternetini kontrol edip tekrar dene.";
 const TOO_FAST = "Çok hızlı yazıyorsun. Birkaç saniye bekleyip tekrar gönder.";
 const NOT_LEFT = "Sohbetten çıkılamadı. İnternetini kontrol edip tekrar dene.";
-const NOT_REPORTED = "Şikâyetin kaydedilemedi. İnternetini kontrol edip tekrar dene.";
+const NOT_SAVED = "Kaydedilemedi. İnternetini kontrol edip tekrar dene.";
 
 // What each student tells the other one while both are connected. It is not saved anywhere.
 type Signal = { seen: number; typing: boolean };
@@ -63,8 +65,14 @@ function ended(state: State): State {
   return state.status === "open" ? { ...state, status: "ended", typing: false } : state;
 }
 
-export function useChatRoom(me: string): Room {
+type RealRoom = Room & {
+  pause: Pause | null; // why this student may not chat now
+  readWarning: () => void;
+};
+
+export function useChatRoom(me: string): RealRoom {
   const [state, setState] = useState(emptyState);
+  const [pause, setPause] = useState<Pause | null>(null);
   const [typing, setTyping] = useState(false); // whether I am writing
   const [problem, setProblem] = useState<string | null>(null);
   const [greetings, setGreetings] = useState(0); // goes up each time one of the two (re)connects
@@ -74,7 +82,7 @@ export function useChatRoom(me: string): Room {
   const sending = useRef<Promise<unknown>>(Promise.resolve()); // ends when the last message is saved
 
   const { status, chat, messages } = state;
-  const searching = status === "searching";
+  const searching = status === "searching" && !pause;
   const newest = messages.at(-1)?.id ?? 0;
 
   // Ask for a chat every few seconds until there is one.
@@ -87,7 +95,8 @@ export function useChatRoom(me: string): Room {
       const found = await findChat(me);
       if (stopped) return;
       setProblem(found.failed ? OFFLINE : null);
-      if (found.chat) setState({ ...emptyState, status: "open", chat: found.chat });
+      if (found.pause) setPause(found.pause);
+      else if (found.chat) setState({ ...emptyState, status: "open", chat: found.chat });
       else timer = setTimeout(search, SEARCH_EVERY_MS);
     }
 
@@ -276,12 +285,19 @@ export function useChatRoom(me: string): Room {
       setState(emptyState);
     },
 
-    report: async () => {
-      if (!chat) return;
+    report: async (reason, note) => {
       stopTyping();
-      if (!(await reportChat(chat.id)) || !(await leaveChat())) return setProblem(NOT_REPORTED);
+      if (!chat || !(await reportChat(chat.id, reason, note))) return false;
       setProblem(null);
       setState((current) => (current.chat === chat ? { ...current, status: "reported" } : current));
+      return true;
+    },
+
+    pause,
+    readWarning: async () => {
+      const saved = await acceptWarning();
+      setProblem(saved ? null : NOT_SAVED);
+      if (saved) setPause(null); // and the search starts
     },
   };
 }

@@ -2,7 +2,13 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import { supabase } from "@/lib/supabase";
 
 // The student's main profile. The database writes it after the email address has been proved.
-export type Profile = { id: string; name: string; city: string; acceptedRules: boolean };
+export type Profile = {
+  id: string;
+  name: string;
+  city: string;
+  acceptedRules: boolean;
+  moderator: boolean; // may open the reports
+};
 
 type Account = {
   loading: boolean; // still finding out whether somebody is signed in
@@ -41,14 +47,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     let current = true;
 
     async function load(id: string) {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("rules_accepted_at, universities(name, city)")
-        .eq("id", id)
-        .maybeSingle<{
-          rules_accepted_at: string | null;
-          universities: { name: string; city: string };
-        }>();
+      const [{ data, error }, moderator] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("rules_accepted_at, universities(name, city)")
+          .eq("id", id)
+          .maybeSingle<{
+            rules_accepted_at: string | null;
+            universities: { name: string; city: string };
+          }>(),
+        supabase.rpc("is_moderator"),
+      ]);
       if (!current) return;
 
       if (error) {
@@ -58,7 +67,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         supabase.auth.signOut({ scope: "local" });
       } else {
         setProblem(null);
-        setProfile({ id, ...data.universities, acceptedRules: data.rules_accepted_at !== null });
+        setProfile({
+          id,
+          ...data.universities,
+          acceptedRules: data.rules_accepted_at !== null,
+          moderator: moderator.data === true,
+        });
       }
     }
 

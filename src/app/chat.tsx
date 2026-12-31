@@ -7,6 +7,7 @@ import { DottedBackground } from "@/components/dotted-background";
 import { MessageBar } from "@/components/message-bar";
 import { MessageList } from "@/components/message-list";
 import { Notice } from "@/components/notice";
+import { Paused } from "@/components/paused";
 import { PillButton } from "@/components/pill-button";
 import { ReportDialog } from "@/components/report-dialog";
 import { RulesDialog } from "@/components/rules-dialog";
@@ -41,6 +42,17 @@ type ChatProps = { profile: Profile; onSwitch: () => void }; // between the real
 
 function RealChat({ profile, onSwitch }: ChatProps) {
   const room = useChatRoom(profile.id);
+  const router = useRouter();
+  if (room.pause) {
+    return (
+      <Paused
+        pause={room.pause}
+        problem={room.problem}
+        onRead={room.readWarning}
+        onLeave={() => router.dismissTo("/")}
+      />
+    );
+  }
   return <ChatRoom room={room} university={profile.name} practice={false} onSwitch={onSwitch} />;
 }
 
@@ -92,11 +104,6 @@ function ChatRoom({ room, university, practice, onSwitch }: RoomProps) {
   function skip() {
     setReplyTo(undefined);
     room.skip();
-  }
-
-  function report() {
-    setDialog(null);
-    room.report();
   }
 
   // Under the messages, when there is nobody to answer any more.
@@ -192,8 +199,9 @@ function ChatRoom({ room, university, practice, onSwitch }: RoomProps) {
 
       <ReportDialog
         visible={dialog === "report"}
+        practice={practice}
         onClose={() => setDialog(null)}
-        onReport={report}
+        onReport={room.report}
       />
       <RulesDialog visible={dialog === "rules"} onClose={() => setDialog(null)} />
     </View>

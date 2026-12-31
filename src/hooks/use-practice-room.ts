@@ -93,6 +93,9 @@ export function usePracticeRoom(ownUniversity: string): Room {
       return true;
     },
     skip: () => setRoom(emptyRoom),
-    report: () => setRoom((current) => ({ ...current, status: "reported" })),
+    report: async () => {
+      setRoom((current) => ({ ...current, status: "reported" }));
+      return true;
+    },
   };
 }

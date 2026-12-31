@@ -64,7 +64,16 @@ export default function Landing() {
             <View style={styles.account}>
               <Text style={styles.accountText}>Karşındaki seni böyle görür:</Text>
               <StudentCard name={profile.name} city={profile.city} />
-              <Text accessibilityRole="button" onPress={signOut} style={styles.signOut}>
+              {profile.moderator ? (
+                <Text
+                  accessibilityRole="button"
+                  onPress={() => router.navigate("/reports")}
+                  style={styles.link}
+                >
+                  Şikâyetler
+                </Text>
+              ) : null}
+              <Text accessibilityRole="button" onPress={signOut} style={styles.link}>
                 Çıkış yap
               </Text>
             </View>
@@ -113,7 +122,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.muted,
   },
-  signOut: {
+  link: {
     ...fonts.medium,
     marginTop: 4,
     padding: 10,

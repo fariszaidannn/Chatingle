@@ -1,3 +1,5 @@
+import type { ReportReason } from "@/data/report-reasons";
+
 // What the chat screen needs to know about a chat. The real chat (use-chat-room.ts) and the practice
 // chat (use-practice-room.ts) both return this, so the screen does not care which one it shows.
 export type Room = {
@@ -12,7 +14,7 @@ export type Room = {
   type: () => void; // tells the partner that I am writing
   send: (text: string, replyTo?: number) => Promise<boolean>; // false when it was not sent
   skip: () => void;
-  report: () => void;
+  report: (reason: ReportReason, note: string) => Promise<boolean>; // false when it was not saved
 };
 
 export type Partner = { name: string; city: string }; // the university, and where it is
